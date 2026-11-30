@@ -109,12 +109,14 @@ X52 Pro Control_0.1.0_x64-setup.exe.sig
 Tauri does not emit the manifest the endpoint serves, so generate it:
 
 ```powershell
-.\installer\make-latest-json.ps1 -BaseUrl https://your.host/x52pro
+.\installer\make-latest-json.ps1 -BaseUrl https://github.com/OWNER/x52-hotas-windows/releases/latest/download
 ```
 
-Publish the exe, its `.sig` and `latest.json` under that base URL, then point
-`plugins.updater.endpoints` in `tauri.conf.json` at
-`https://your.host/x52pro/latest.json`.
+The endpoint in `tauri.conf.json` already points at
+`https://github.com/LB45440078L/x52-hotas-windows/releases/latest/download/latest.json`,
+so publishing a release that carries the installer, its `.sig` and `latest.json`
+is all that is needed — no config change per release. If the repository lives
+elsewhere, change that one line and the `-BaseUrl` above to match.
 
 Rotating the key: generate a new pair, replace `pubkey` in the config, and accept
 that already-installed copies cannot be updated by the new key.
