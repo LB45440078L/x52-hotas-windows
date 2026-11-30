@@ -89,41 +89,52 @@ only** — the generated package is committed, so users never need the WDK.
 
 ## Auto-update
 
-The updater is now live: `createUpdaterArtifacts` is on, a minisign keypair has
-been generated, and the public key is embedded in
-`crates/x52-gui/tauri.conf.json`.
+The updater is live: `createUpdaterArtifacts` is on, a minisign keypair exists, and
+the public key is embedded in `crates/x52-gui/tauri.conf.json`.
 
-**The private key is not in the repository.** It lives at
-`%USERPROFILE%\.tauri\x52pro.key`. Losing it means you can never sign another
-update for existing installs — back it up, and keep it in CI secrets rather than
-on disk for anything shipped.
+**The private key is not in the repository and must never be.** It lives at
+`%USERPROFILE%\.tauri\x52pro.key` with its password beside it, and both are copied
+to repository secrets so CI can sign. Losing either means you can never sign
+another update for installed copies — keep an offline backup.
 
-Build a signed release:
+### Releases are automatic
 
-```powershell
-$env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.tauri\x52pro.key"
-$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""   # this key has no password
-npx @tauri-apps/cli build
-```
-
-That produces three files in `target/release/bundle/nsis/`:
-
-```
-X52 Pro Control_0.1.0_x64-setup.exe
-X52 Pro Control_0.1.0_x64-setup.exe.sig
-```
-
-Tauri does not emit the manifest the endpoint serves, so generate it:
+Push a version tag and CI does the rest:
 
 ```powershell
-.\installer\make-latest-json.ps1 -BaseUrl https://github.com/OWNER/x52-hotas-windows/releases/latest/download
+git tag -a v0.1.1 -m "X52 Pro Control v0.1.1"
+git push origin v0.1.1
 ```
 
-The endpoint in `tauri.conf.json` already points at
-`https://github.com/LB45440078L/x52-hotas-windows/releases/latest/download/latest.json`,
-so publishing a release that carries the installer, its `.sig` and `latest.json`
-is all that is needed — no config change per release. If the repository lives
-elsewhere, change that one line and the `-BaseUrl` above to match.
+`.github/workflows/release.yml` builds, tests, signs, and publishes three assets.
+**All three are required** and the updater fails without any one of them:
+
+```
+X52 Pro Control_x.y.z_x64-setup.exe       the installer
+X52 Pro Control_x.y.z_x64-setup.exe.sig   its minisign signature
+latest.json                               the manifest the updater fetches
+```
+
+### Building one locally
+
+```powershell
+.\installer\build-release.ps1
+```
+
+The script reads the key and its password from disk, because passing them as
+arguments puts them in shell history.
+
+### Two traps worth knowing
+
+**Asset names.** GitHub rewrites spaces in uploaded asset names to dots, so
+`X52 Pro Control_...exe` is published as `X52.Pro.Control_...exe`. A manifest URL
+built from the local filename therefore 404s and the updater fails before it
+downloads anything. The workflow uploads the installer first, reads the real
+`browser_download_url` from the API, and only then writes the manifest.
+
+**Draft and pre-release.** The endpoint is `/releases/latest/download/`, which
+resolves only for the newest release when it is neither a draft nor a
+pre-release. Marking a release either way silently breaks updates for everyone.
 
 Rotating the key: generate a new pair, replace `pubkey` in the config, and accept
 that already-installed copies cannot be updated by the new key.
