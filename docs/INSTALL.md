@@ -82,15 +82,46 @@ only** — the generated package is committed, so users never need the WDK.
 
 ## Auto-update
 
-The updater plugin is wired but inert until a signing key exists. Generate one
-and keep the private key in CI secrets, never in the repo:
+The updater is now live: `createUpdaterArtifacts` is on, a minisign keypair has
+been generated, and the public key is embedded in
+`crates/x52-gui/tauri.conf.json`.
+
+**The private key is not in the repository.** It lives at
+`%USERPROFILE%\.tauri\x52pro.key`. Losing it means you can never sign another
+update for existing installs — back it up, and keep it in CI secrets rather than
+on disk for anything shipped.
+
+Build a signed release:
 
 ```powershell
-npx @tauri-apps/cli signer generate -w .tauri/x52pro.key
+$env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.tauri\x52pro.key"
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""   # this key has no password
+npx @tauri-apps/cli build
 ```
 
-Then set `bundle.createUpdaterArtifacts` back to `true` and export
-`TAURI_SIGNING_PRIVATE_KEY` (path or contents) plus
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` when building. Publish the generated
-`.sig` files and `latest.json` next to the installer; point
-`plugins.updater.endpoints` at it.
+That produces three files in `target/release/bundle/nsis/`:
+
+```
+X52 Pro Control_0.1.0_x64-setup.exe
+X52 Pro Control_0.1.0_x64-setup.exe.sig
+```
+
+Tauri does not emit the manifest the endpoint serves, so generate it:
+
+```powershell
+.\installer\make-latest-json.ps1 -BaseUrl https://your.host/x52pro
+```
+
+Publish the exe, its `.sig` and `latest.json` under that base URL, then point
+`plugins.updater.endpoints` in `tauri.conf.json` at
+`https://your.host/x52pro/latest.json`.
+
+Rotating the key: generate a new pair, replace `pubkey` in the config, and accept
+that already-installed copies cannot be updated by the new key.
+
+## Code signing
+
+The driver *catalog* is signed (see above). The installer itself is not, so
+SmartScreen will warn on the `.exe` until it is signed with a certificate from a
+trusted CA. That is a purchase, not a code change — `installer\sign-installer.ps1`
+wraps `signtool` so it is a one-line step once the certificate exists.
