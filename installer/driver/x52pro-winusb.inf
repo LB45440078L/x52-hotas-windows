@@ -1,0 +1,40 @@
+; SPDX-License-Identifier: BSD-3-Clause
+;
+; Binds WinUSB to the X52 Pro so the vendor control channel (0x40 / 0x91) becomes
+; reachable from user mode. That channel is what drives the MFD, the LEDs and the
+; hardware clock; the retail firmware exposes no HID output or feature reports,
+; so there is no other route.
+;
+; The driver itself is Microsoft's: this INF only adds a model entry for our
+; hardware id and pulls in the stock winusb.inf sections. Nothing third-party
+; runs in the kernel.
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = USBDevice
+ClassGuid   = {88BAE032-5A81-49f0-BC3D-A4FF138216D6}
+Provider    = %ProviderName%
+CatalogFile = x52pro-winusb.cat
+DriverVer   = 11/30/2026,1.0.0.0
+
+[Manufacturer]
+%ProviderName% = X52Pro, NTamd64
+
+[X52Pro.NTamd64]
+%DeviceName% = X52Pro_Install, USB\VID_06A3&PID_0762
+
+[X52Pro_Install.NT]
+Include = winusb.inf
+Needs   = WINUSB.NT
+
+[X52Pro_Install.NT.HW]
+Include = winusb.inf
+Needs   = WINUSB.NT.HW
+
+[X52Pro_Install.NT.Services]
+Include = winusb.inf
+Needs   = WINUSB.NT.Services
+
+[Strings]
+ProviderName = "X52 Pro contributors"
+DeviceName   = "X52 Professional H.O.T.A.S."
