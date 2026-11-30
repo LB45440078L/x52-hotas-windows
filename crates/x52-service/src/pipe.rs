@@ -91,7 +91,10 @@ impl Security {
             lpSecurityDescriptor: descriptor,
             bInheritHandle: 0,
         };
-        Ok(Self { sa, _descriptor: descriptor })
+        Ok(Self {
+            sa,
+            _descriptor: descriptor,
+        })
     }
 }
 
@@ -206,7 +209,10 @@ impl Server {
     /// Queues a line for one client. Drops the client if it has stopped reading.
     pub fn send_to(&mut self, id: u64, value: &Value) {
         let Some(tx) = self.writers.get(&id) else {
-            log::warn!("send_to({id}): no such writer (have {:?})", self.writers.keys().collect::<Vec<_>>());
+            log::warn!(
+                "send_to({id}): no such writer (have {:?})",
+                self.writers.keys().collect::<Vec<_>>()
+            );
             return;
         };
         let mut line = match serde_json::to_vec(value) {
@@ -281,7 +287,9 @@ fn create_instance(name: &str, sa: &SECURITY_ATTRIBUTES) -> Result<HANDLE, Strin
         )
     };
     if handle == INVALID_HANDLE_VALUE || handle.is_null() {
-        return Err(format!("CreateNamedPipeW failed: {}", unsafe { GetLastError() }));
+        return Err(format!("CreateNamedPipeW failed: {}", unsafe {
+            GetLastError()
+        }));
     }
     Ok(handle)
 }
@@ -426,7 +434,10 @@ fn client_loop(
                 }
                 match serde_json::from_str::<Value>(&text) {
                     Ok(value) => {
-                        log::debug!("client {id}: {}", text.chars().take(120).collect::<String>());
+                        log::debug!(
+                            "client {id}: {}",
+                            text.chars().take(120).collect::<String>()
+                        );
                         if tx.send(Incoming::Request(id, value)).is_err() {
                             return;
                         }
@@ -456,4 +467,3 @@ fn client_loop(
         thread::sleep(Duration::from_millis(2));
     }
 }
-

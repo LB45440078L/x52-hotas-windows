@@ -87,7 +87,12 @@ impl Macro {
                     "up" => MacroKind::Up,
                     _ => MacroKind::Tap,
                 };
-                out.push(MacroStep { kind, keys: vec![vk], text: String::new(), delay_ms: 0 });
+                out.push(MacroStep {
+                    kind,
+                    keys: vec![vk],
+                    text: String::new(),
+                    delay_ms: 0,
+                });
                 continue;
             }
 
@@ -105,7 +110,12 @@ impl Macro {
             if keys.is_empty() {
                 return Err("empty macro step".to_string());
             }
-            out.push(MacroStep { kind: MacroKind::Tap, keys, text: String::new(), delay_ms: 0 });
+            out.push(MacroStep {
+                kind: MacroKind::Tap,
+                keys,
+                text: String::new(),
+                delay_ms: 0,
+            });
         }
         Ok(out)
     }
@@ -339,7 +349,11 @@ impl Engine {
 
     pub fn stopwatch_elapsed_us(&self, now_us: u64) -> u64 {
         self.sw_accum_us
-            + if self.sw_running { now_us.saturating_sub(self.sw_started_us) } else { 0 }
+            + if self.sw_running {
+                now_us.saturating_sub(self.sw_started_us)
+            } else {
+                0
+            }
     }
 
     fn start_macro(&mut self, a: &Action) {
@@ -438,8 +452,11 @@ impl Engine {
             self.next_page();
         }
         if !bound(self, Button::Function) && edge(self, cur, Button::Function) == 1 {
-            self.page =
-                if self.page == MfdPage::Clock { MfdPage::Stopwatch } else { MfdPage::Clock };
+            self.page = if self.page == MfdPage::Clock {
+                MfdPage::Stopwatch
+            } else {
+                MfdPage::Clock
+            };
         }
         if !bound(self, Button::StartStop) && edge(self, cur, Button::StartStop) == 1 {
             if self.sw_running {
@@ -456,7 +473,10 @@ impl Engine {
         let clutch_shift = self.profile.settings.clutch_as_shift;
         for i in 0..BUTTON_COUNT {
             let button = Button::ALL[i];
-            if matches!(button, Button::Mode1 | Button::Mode2 | Button::Mode3 | Button::Shift) {
+            if matches!(
+                button,
+                Button::Mode1 | Button::Mode2 | Button::Mode3 | Button::Shift
+            ) {
                 self.last_buttons[i] = cur.buttons[i];
                 continue;
             }
@@ -554,7 +574,15 @@ impl Engine {
         }
         self.last_thumb_x = st.thumb_x;
         self.last_thumb_y = st.thumb_y;
-        let axis = |v: i32| if v <= 6 { -1 } else if v >= 10 { 1 } else { 0 };
+        let axis = |v: i32| {
+            if v <= 6 {
+                -1
+            } else if v >= 10 {
+                1
+            } else {
+                0
+            }
+        };
         let (x, y) = (axis(st.thumb_x), axis(st.thumb_y));
         if let Some(sink) = self.sink.as_mut() {
             sink.thumb(x, y);
@@ -593,7 +621,11 @@ impl Engine {
     pub fn render_mfd(&self) -> [String; MFD_LINE_COUNT] {
         let layer = self.profile.layer(self.mode);
         let mode_tag = || {
-            let name = if layer.name.is_empty() { "MODE" } else { layer.name.as_str() };
+            let name = if layer.name.is_empty() {
+                "MODE"
+            } else {
+                layer.name.as_str()
+            };
             format!("M{} {}", self.mode, name)
         };
 
@@ -603,14 +635,23 @@ impl Engine {
                 use chrono::{Datelike, Local, Timelike};
                 let now = Local::now();
                 lines[0] = self.profile.settings.mfd_clock_label.clone();
-                lines[1] =
-                    format!("TIME {:02}:{:02}:{:02}", now.hour(), now.minute(), now.second());
+                lines[1] = format!(
+                    "TIME {:02}:{:02}:{:02}",
+                    now.hour(),
+                    now.minute(),
+                    now.second()
+                );
                 lines[2] = format!("DATE {:04}-{:02}-{:02}", now.year(), now.month(), now.day());
             }
             MfdPage::Stopwatch => {
                 lines[0] = "STOPWATCH".to_string();
                 lines[1] = format_stopwatch(self.stopwatch_elapsed_us(self.now_us));
-                lines[2] = if self.sw_running { "RUNNING" } else { "STOPPED" }.to_string();
+                lines[2] = if self.sw_running {
+                    "RUNNING"
+                } else {
+                    "STOPPED"
+                }
+                .to_string();
             }
             MfdPage::Status => {
                 if layer.has_mfd {
@@ -624,7 +665,12 @@ impl Engine {
                 } else {
                     lines[0] = self.profile.name.clone();
                     lines[1] = mode_tag();
-                    lines[2] = if self.shift { "SHIFT LAYER" } else { "SHIFT OFF" }.to_string();
+                    lines[2] = if self.shift {
+                        "SHIFT LAYER"
+                    } else {
+                        "SHIFT OFF"
+                    }
+                    .to_string();
                 }
             }
             MfdPage::Custom => {
@@ -682,7 +728,9 @@ impl RecordingSink {
         self.keys.iter().any(|(k, p)| *k == vk && *p == pressed)
     }
     pub fn has_button(&self, index: usize, pressed: bool) -> bool {
-        self.buttons.iter().any(|(b, p)| *b == index && *p == pressed)
+        self.buttons
+            .iter()
+            .any(|(b, p)| *b == index && *p == pressed)
     }
 }
 
@@ -883,10 +931,16 @@ mod tests {
     fn wheel_mouse_and_exec_actions() {
         let (mut e, sink) = engine();
         let mut p = Profile::make_default();
-        p.modes[0].buttons[6] =
-            Action { kind: ActionType::Wheel, wheel_delta: -1, ..Default::default() };
-        p.modes[0].buttons[7] =
-            Action { kind: ActionType::Exec, command: "true".into(), ..Default::default() };
+        p.modes[0].buttons[6] = Action {
+            kind: ActionType::Wheel,
+            wheel_delta: -1,
+            ..Default::default()
+        };
+        p.modes[0].buttons[7] = Action {
+            kind: ActionType::Exec,
+            command: "true".into(),
+            ..Default::default()
+        };
         p.modes[0].buttons[2] = Action {
             kind: ActionType::Mouse,
             mouse: MouseButton::Right,
@@ -894,7 +948,10 @@ mod tests {
         };
         e.set_profile(p);
 
-        e.process(&with_buttons(&[Button::D, Button::E, Button::A]), &InputState::default());
+        e.process(
+            &with_buttons(&[Button::D, Button::E, Button::A]),
+            &InputState::default(),
+        );
         sink.with(|s| {
             assert_eq!(s.wheels, vec![-1]);
             assert_eq!(s.execs, vec!["true".to_string()]);
@@ -933,7 +990,10 @@ mod tests {
     fn axis_centre_trim_is_applied() {
         let (mut e, sink) = engine();
         let mut p = Profile::make_default();
-        p.axes[Axis::X.index()] = AxisConfig { center: 0.05, ..Default::default() };
+        p.axes[Axis::X.index()] = AxisConfig {
+            center: 0.05,
+            ..Default::default()
+        };
         e.set_profile(p);
         let mut st = InputState::default();
         st.axis[0] = 562; // 0.5494 - 0.05 -> ~511
@@ -1024,8 +1084,11 @@ mod tests {
     fn renders_custom_and_sanitises() {
         let (mut e, _s) = engine();
         let mut p = Profile::make_default();
-        p.settings.custom_text =
-            ["ciao mondo".into(), "àèìòù".into(), "0123456789abcdefgh".into()];
+        p.settings.custom_text = [
+            "ciao mondo".into(),
+            "àèìòù".into(),
+            "0123456789abcdefgh".into(),
+        ];
         e.set_profile(p);
         e.set_page(MfdPage::Custom);
         let lines = e.render_mfd();
@@ -1090,7 +1153,9 @@ mod tests {
         let steps = Macro::parse(&["text:A".to_string()]).unwrap();
         let mut events = Vec::new();
         Macro::schedule(&steps, 0, &mut events);
-        assert!(events.iter().any(|(_, vk, down)| *vk == keymap::VK_LSHIFT && *down));
+        assert!(events
+            .iter()
+            .any(|(_, vk, down)| *vk == keymap::VK_LSHIFT && *down));
         assert!(events.iter().any(|(_, vk, down)| *vk == 0x41 && *down));
     }
 

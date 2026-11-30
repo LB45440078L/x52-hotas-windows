@@ -88,7 +88,11 @@ fn main() {
                     name,
                     wrote,
                     got,
-                    if got == wrote { "yes" } else { "NO (axis disabled)" }
+                    if got == wrote {
+                        "yes"
+                    } else {
+                        "NO (axis disabled)"
+                    }
                 );
             }
             println!(

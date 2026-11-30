@@ -12,10 +12,9 @@ use x52_core::ipc::ActionEvent;
 mod win {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYBD_EVENT_FLAGS,
-        KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, MOUSEINPUT, MOUSEEVENTF_LEFTDOWN,
-        MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP,
-        MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN,
-        MOUSEEVENTF_XUP,
+        KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+        MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
+        MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, MOUSEINPUT,
     };
 
     fn send(input: INPUT) {
@@ -68,19 +67,44 @@ mod win {
         const XBUTTON1: u32 = 0x0001;
         const XBUTTON2: u32 = 0x0002;
         match button {
-            0 => mouse_input(if pressed { MOUSEEVENTF_LEFTDOWN } else { MOUSEEVENTF_LEFTUP }, 0),
-            1 => {
-                mouse_input(if pressed { MOUSEEVENTF_RIGHTDOWN } else { MOUSEEVENTF_RIGHTUP }, 0)
-            }
-            2 => {
-                mouse_input(if pressed { MOUSEEVENTF_MIDDLEDOWN } else { MOUSEEVENTF_MIDDLEUP }, 0)
-            }
+            0 => mouse_input(
+                if pressed {
+                    MOUSEEVENTF_LEFTDOWN
+                } else {
+                    MOUSEEVENTF_LEFTUP
+                },
+                0,
+            ),
+            1 => mouse_input(
+                if pressed {
+                    MOUSEEVENTF_RIGHTDOWN
+                } else {
+                    MOUSEEVENTF_RIGHTUP
+                },
+                0,
+            ),
+            2 => mouse_input(
+                if pressed {
+                    MOUSEEVENTF_MIDDLEDOWN
+                } else {
+                    MOUSEEVENTF_MIDDLEUP
+                },
+                0,
+            ),
             3 => mouse_input(
-                if pressed { MOUSEEVENTF_XDOWN } else { MOUSEEVENTF_XUP },
+                if pressed {
+                    MOUSEEVENTF_XDOWN
+                } else {
+                    MOUSEEVENTF_XUP
+                },
                 XBUTTON1,
             ),
             4 => mouse_input(
-                if pressed { MOUSEEVENTF_XDOWN } else { MOUSEEVENTF_XUP },
+                if pressed {
+                    MOUSEEVENTF_XDOWN
+                } else {
+                    MOUSEEVENTF_XUP
+                },
                 XBUTTON2,
             ),
             _ => {}
@@ -130,7 +154,9 @@ fn exec(command: &str) {
     }
     #[cfg(not(windows))]
     {
-        let _ = std::process::Command::new("sh").args(["-c", command]).spawn();
+        let _ = std::process::Command::new("sh")
+            .args(["-c", command])
+            .spawn();
     }
 }
 

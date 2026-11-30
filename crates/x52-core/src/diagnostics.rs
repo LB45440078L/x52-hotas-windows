@@ -168,13 +168,25 @@ pub struct Check {
 
 impl Check {
     pub fn ok(name: impl Into<String>, detail: impl Into<String>) -> Self {
-        Self { name: name.into(), level: CheckLevel::Ok, detail: detail.into() }
+        Self {
+            name: name.into(),
+            level: CheckLevel::Ok,
+            detail: detail.into(),
+        }
     }
     pub fn warn(name: impl Into<String>, detail: impl Into<String>) -> Self {
-        Self { name: name.into(), level: CheckLevel::Warn, detail: detail.into() }
+        Self {
+            name: name.into(),
+            level: CheckLevel::Warn,
+            detail: detail.into(),
+        }
     }
     pub fn fail(name: impl Into<String>, detail: impl Into<String>) -> Self {
-        Self { name: name.into(), level: CheckLevel::Fail, detail: detail.into() }
+        Self {
+            name: name.into(),
+            level: CheckLevel::Fail,
+            detail: detail.into(),
+        }
     }
 }
 
@@ -250,7 +262,11 @@ mod tests {
         let fail = AxisStats { mean: 0.62, ..ok };
         assert_eq!(classify_centre(Axis::X, &fail).level, CheckLevel::Fail);
 
-        let jittery = AxisStats { minimum: 0.40, maximum: 0.60, ..ok };
+        let jittery = AxisStats {
+            minimum: 0.40,
+            maximum: 0.60,
+            ..ok
+        };
         assert_eq!(classify_centre(Axis::Y, &jittery).level, CheckLevel::Warn);
     }
 

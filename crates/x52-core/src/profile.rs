@@ -11,7 +11,9 @@ use std::path::Path;
 
 use serde_json::{json, Map, Value};
 
-use crate::protocol::{Axis, Axis as AxisT, Led, LedColor, AXIS_COUNT, BUTTON_COUNT, MFD_LINE_COUNT};
+use crate::protocol::{
+    Axis, Axis as AxisT, Led, LedColor, AXIS_COUNT, BUTTON_COUNT, MFD_LINE_COUNT,
+};
 use crate::rules::TelemetryRule;
 
 pub const MODE_COUNT: usize = 3;
@@ -145,15 +147,25 @@ impl Default for Action {
 
 impl Action {
     pub fn passthrough() -> Self {
-        Self { kind: ActionType::Passthrough, ..Default::default() }
+        Self {
+            kind: ActionType::Passthrough,
+            ..Default::default()
+        }
     }
 
     pub fn none() -> Self {
-        Self { kind: ActionType::None, ..Default::default() }
+        Self {
+            kind: ActionType::None,
+            ..Default::default()
+        }
     }
 
     pub fn key(name: &str) -> Self {
-        Self { kind: ActionType::Key, key: name.to_string(), ..Default::default() }
+        Self {
+            kind: ActionType::Key,
+            key: name.to_string(),
+            ..Default::default()
+        }
     }
 
     pub fn to_json(&self) -> Value {
@@ -179,7 +191,11 @@ impl Action {
                 None => (s.to_ascii_lowercase(), ""),
             };
             return match kind.as_str() {
-                "key" => Action { kind: ActionType::Key, key: arg.to_string(), ..Default::default() },
+                "key" => Action {
+                    kind: ActionType::Key,
+                    key: arg.to_string(),
+                    ..Default::default()
+                },
                 "none" => Action::none(),
                 "passthrough" => Action::passthrough(),
                 _ => {
@@ -204,7 +220,11 @@ impl Action {
             "passthrough" => a.kind = ActionType::Passthrough,
             "key" => {
                 a.kind = ActionType::Key;
-                a.key = v.get("key").and_then(Value::as_str).unwrap_or("").to_string();
+                a.key = v
+                    .get("key")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
             }
             "mouse" => {
                 a.kind = ActionType::Mouse;
@@ -234,14 +254,17 @@ impl Action {
             }
             "mfd_page" => {
                 a.kind = ActionType::MfdPage;
-                a.page = MfdPage::from_name(
-                    v.get("page").and_then(Value::as_str).unwrap_or("status"),
-                )
-                .unwrap_or(MfdPage::Status);
+                a.page =
+                    MfdPage::from_name(v.get("page").and_then(Value::as_str).unwrap_or("status"))
+                        .unwrap_or(MfdPage::Status);
             }
             "exec" => {
                 a.kind = ActionType::Exec;
-                a.command = v.get("command").and_then(Value::as_str).unwrap_or("").to_string();
+                a.command = v
+                    .get("command")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
             }
             "button" => {
                 a.kind = ActionType::Button;
@@ -270,7 +293,13 @@ pub struct AxisConfig {
 
 impl Default for AxisConfig {
     fn default() -> Self {
-        Self { center: 0.0, deadzone: 0.0, saturation: 1.0, curve: 1.0, invert: false }
+        Self {
+            center: 0.0,
+            deadzone: 0.0,
+            saturation: 1.0,
+            curve: 1.0,
+            invert: false,
+        }
     }
 }
 
@@ -341,7 +370,11 @@ impl Default for Settings {
                 "M{mach:.2f} G{g:.1f}".to_string(),
                 "{fuel_pct:3.0f}% {gear}".to_string(),
             ],
-            custom_text: ["X52 PRO".to_string(), "WINDOWS DRIVER".to_string(), String::new()],
+            custom_text: [
+                "X52 PRO".to_string(),
+                "WINDOWS DRIVER".to_string(),
+                String::new(),
+            ],
         }
     }
 }
@@ -395,9 +428,13 @@ impl Profile {
         p.modes[2].name = "Docking".to_string();
 
         use LedColor::{Amber, Green, Off, Red};
-        let nav = [Amber, Green, Green, Off, Green, Green, Green, Off, Green, Off, Amber];
+        let nav = [
+            Amber, Green, Green, Off, Green, Green, Green, Off, Green, Off, Amber,
+        ];
         let combat = [Red, Red, Amber, Off, Red, Red, Amber, Off, Red, Amber, Red];
-        let dock = [Green, Amber, Amber, Off, Amber, Amber, Green, Off, Amber, Green, Green];
+        let dock = [
+            Green, Amber, Amber, Off, Amber, Amber, Green, Off, Amber, Green, Green,
+        ];
         for i in 0..Led::COUNT {
             p.modes[0].leds[i] = nav[i];
             p.modes[1].leds[i] = combat[i];
@@ -420,8 +457,11 @@ impl Profile {
             ..Default::default()
         };
 
-        p.modes[0].buttons[38] =
-            Action { kind: ActionType::MfdPage, page: MfdPage::Clock, ..Default::default() };
+        p.modes[0].buttons[38] = Action {
+            kind: ActionType::MfdPage,
+            page: MfdPage::Clock,
+            ..Default::default()
+        };
 
         p
     }
@@ -534,7 +574,10 @@ impl Profile {
         j.insert("schema".into(), json!(1));
         j.insert("name".into(), Value::String(self.name.clone()));
         if !self.description.is_empty() {
-            j.insert("description".into(), Value::String(self.description.clone()));
+            j.insert(
+                "description".into(),
+                Value::String(self.description.clone()),
+            );
         }
         if !self.author.is_empty() {
             j.insert("author".into(), Value::String(self.author.clone()));
@@ -615,7 +658,9 @@ impl Profile {
 
         let schema = obj.get("schema").and_then(Value::as_i64).unwrap_or(1);
         if schema > 1 {
-            return Err(format!("profile schema {schema} is newer than supported (1)"));
+            return Err(format!(
+                "profile schema {schema} is newer than supported (1)"
+            ));
         }
 
         let mut p = Profile::make_default();
@@ -629,14 +674,16 @@ impl Profile {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string();
-        p.author = obj.get("author").and_then(Value::as_str).unwrap_or("").to_string();
+        p.author = obj
+            .get("author")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
 
         if let Some(s) = obj.get("settings").and_then(Value::as_object) {
             let gi = |k: &str, d: i64| s.get(k).and_then(Value::as_i64).unwrap_or(d);
             let gb = |k: &str, d: bool| s.get(k).and_then(Value::as_bool).unwrap_or(d);
-            let gs = |k: &str, d: &str| {
-                s.get(k).and_then(Value::as_str).unwrap_or(d).to_string()
-            };
+            let gs = |k: &str, d: &str| s.get(k).and_then(Value::as_str).unwrap_or(d).to_string();
             p.settings.led_brightness = gi("led_brightness", 128).clamp(0, 255) as i32;
             p.settings.mfd_brightness = gi("mfd_brightness", 128).clamp(0, 255) as i32;
             if let Some(page) = s.get("mfd_page").and_then(Value::as_str) {
@@ -711,7 +758,11 @@ impl Profile {
                     continue;
                 }
                 p.rules.push(TelemetryRule {
-                    name: item.get("name").and_then(Value::as_str).unwrap_or("").to_string(),
+                    name: item
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
                     condition: condition.to_string(),
                     led: item
                         .get("led")
@@ -781,7 +832,8 @@ impl Profile {
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {parent:?}: {e}"))?;
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("cannot create {parent:?}: {e}"))?;
         }
         let text = format!("{}\n", self.to_json_string(2));
         std::fs::write(path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))
@@ -904,7 +956,10 @@ mod tests {
         assert!(p.validate().contains("mode 3 button 7"));
 
         let mut p = Profile::make_default();
-        p.modes[0].buttons[0] = Action { kind: ActionType::Exec, ..Default::default() };
+        p.modes[0].buttons[0] = Action {
+            kind: ActionType::Exec,
+            ..Default::default()
+        };
         assert!(p.validate().contains("empty command"));
     }
 
@@ -915,11 +970,17 @@ mod tests {
         assert!((shape_axis(0.0, &cfg) - 0.0).abs() < 1e-9);
         assert!((shape_axis(1.0, &cfg) - 1.0).abs() < 1e-9);
 
-        let dz = AxisConfig { deadzone: 0.2, ..Default::default() };
+        let dz = AxisConfig {
+            deadzone: 0.2,
+            ..Default::default()
+        };
         assert!((shape_axis(0.55, &dz) - 0.5).abs() < 1e-9);
         assert!(shape_axis(0.9, &dz) > 0.5);
 
-        let inv = AxisConfig { invert: true, ..Default::default() };
+        let inv = AxisConfig {
+            invert: true,
+            ..Default::default()
+        };
         assert!((shape_axis(0.25, &inv) - 0.75).abs() < 1e-9);
     }
 

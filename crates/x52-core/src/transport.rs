@@ -110,8 +110,8 @@ pub struct HidTransport {
 
 impl HidTransport {
     pub fn open(vid: u16, pid: u16) -> Result<Self, (DeviceError, String)> {
-        let api = hidapi::HidApi::new()
-            .map_err(|e| (DeviceError::Other, format!("hidapi init: {e}")))?;
+        let api =
+            hidapi::HidApi::new().map_err(|e| (DeviceError::Other, format!("hidapi init: {e}")))?;
         let device = api.open(vid, pid).map_err(|e| {
             let msg = e.to_string();
             let err = if msg.to_ascii_lowercase().contains("denied") {
@@ -130,7 +130,10 @@ impl HidTransport {
             .ok()
             .flatten()
             .unwrap_or_else(|| format!("{vid:04x}:{pid:04x}"));
-        Ok(Self { device: Some(device), path })
+        Ok(Self {
+            device: Some(device),
+            path,
+        })
     }
 
     pub fn device(&self) -> Option<&hidapi::HidDevice> {
@@ -177,7 +180,9 @@ impl WinUsbTransport {
 #[cfg(windows)]
 impl Transport for WinUsbTransport {
     fn send(&mut self, command: u16, value: u16) -> Result<(), DeviceError> {
-        self.device.control(command, value).map_err(|_| DeviceError::Io)
+        self.device
+            .control(command, value)
+            .map_err(|_| DeviceError::Io)
     }
 
     fn is_open(&self) -> bool {
@@ -203,7 +208,11 @@ pub struct RecordingTransport {
 
 impl RecordingTransport {
     pub fn new() -> Self {
-        Self { sent: Vec::new(), open: true, fail_after: None }
+        Self {
+            sent: Vec::new(),
+            open: true,
+            fail_after: None,
+        }
     }
 }
 
@@ -285,9 +294,15 @@ mod tests {
 
     #[test]
     fn retry_gives_up_on_fatal() {
-        let mut t = RecordingTransport { open: false, ..Default::default() };
+        let mut t = RecordingTransport {
+            open: false,
+            ..Default::default()
+        };
         let mut delay = None;
-        assert_eq!(send_with_retry(&mut t, 1, 2, &mut delay), Err(DeviceError::Disconnected));
+        assert_eq!(
+            send_with_retry(&mut t, 1, 2, &mut delay),
+            Err(DeviceError::Disconnected)
+        );
     }
 
     #[test]

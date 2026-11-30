@@ -174,7 +174,10 @@ pub fn lookup(name: &str) -> Option<u16> {
     if name.len() == 1 {
         let c = name.chars().next()?;
         let lower = c.to_ascii_lowercase();
-        if let Some(def) = KEYS.iter().find(|d| d.name.len() == 1 && d.name.starts_with(lower)) {
+        if let Some(def) = KEYS
+            .iter()
+            .find(|d| d.name.len() == 1 && d.name.starts_with(lower))
+        {
             return Some(def.vk);
         }
     }
@@ -185,9 +188,31 @@ pub fn lookup(name: &str) -> Option<u16> {
 pub fn is_extended(vk: u16) -> bool {
     matches!(
         vk,
-        0x21 | 0x22 | 0x23 | 0x24 | 0x25 | 0x26 | 0x27 | 0x28 | 0x2C | 0x2D | 0x2E | 0x5B
-            | 0x5C | 0x5D | 0x6F | 0x90 | 0xA3 | 0xA5 | 0xAD | 0xAE | 0xAF | 0xB0 | 0xB1
-            | 0xB2 | 0xB3 | 0xB6
+        0x21 | 0x22
+            | 0x23
+            | 0x24
+            | 0x25
+            | 0x26
+            | 0x27
+            | 0x28
+            | 0x2C
+            | 0x2D
+            | 0x2E
+            | 0x5B
+            | 0x5C
+            | 0x5D
+            | 0x6F
+            | 0x90
+            | 0xA3
+            | 0xA5
+            | 0xAD
+            | 0xAE
+            | 0xAF
+            | 0xB0
+            | 0xB1
+            | 0xB2
+            | 0xB3
+            | 0xB6
     )
 }
 

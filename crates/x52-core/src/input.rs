@@ -77,7 +77,10 @@ pub fn parse_report(data: &[u8]) -> Option<InputState> {
 
     let mut out = InputState::default();
 
-    let w0 = u32::from(d[0]) | (u32::from(d[1]) << 8) | (u32::from(d[2]) << 16) | (u32::from(d[3]) << 24);
+    let w0 = u32::from(d[0])
+        | (u32::from(d[1]) << 8)
+        | (u32::from(d[2]) << 16)
+        | (u32::from(d[3]) << 24);
 
     out.axis[Axis::X.index()] = (w0 & 0x3ff) as i32;
     out.axis[Axis::Y.index()] = ((w0 >> 10) & 0x3ff) as i32;

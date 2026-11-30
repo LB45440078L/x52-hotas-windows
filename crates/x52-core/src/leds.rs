@@ -172,7 +172,11 @@ impl Leds {
         if self.shift_dirty {
             dev.send(
                 cmd::SHIFT_INDICATOR,
-                if self.shift { INDICATOR_ON } else { INDICATOR_OFF },
+                if self.shift {
+                    INDICATOR_ON
+                } else {
+                    INDICATOR_OFF
+                },
             )?;
             self.shift_dirty = false;
         }
@@ -180,7 +184,11 @@ impl Leds {
         if self.blink_dirty {
             dev.send(
                 cmd::BLINK_INDICATOR,
-                if self.blink { INDICATOR_ON } else { INDICATOR_OFF },
+                if self.blink {
+                    INDICATOR_ON
+                } else {
+                    INDICATOR_OFF
+                },
             )?;
             self.blink_dirty = false;
         }
@@ -201,7 +209,10 @@ mod tests {
         l.set(Led::A, LedColor::Amber);
         let mut t = RecordingTransport::new();
         l.flush(&mut t).unwrap();
-        assert_eq!(t.sent, vec![(0xb8, (2u16 << 8) | 1), (0xb8, (3u16 << 8) | 1)]);
+        assert_eq!(
+            t.sent,
+            vec![(0xb8, (2u16 << 8) | 1), (0xb8, (3u16 << 8) | 1)]
+        );
     }
 
     #[test]
@@ -224,7 +235,10 @@ mod tests {
         l.set(Led::T1, LedColor::Green);
         let mut t2 = RecordingTransport::new();
         l.flush(&mut t2).unwrap();
-        assert_eq!(t2.sent, vec![(0xb8, (10u16 << 8)), (0xb8, (11u16 << 8) | 1)]);
+        assert_eq!(
+            t2.sent,
+            vec![(0xb8, (10u16 << 8)), (0xb8, (11u16 << 8) | 1)]
+        );
     }
 
     #[test]

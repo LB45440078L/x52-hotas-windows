@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use x52_core::profile::{ActionType, MfdPage, Profile};
-use x52_core::protocol::{Axis, Led, LedColor, Button};
+use x52_core::protocol::{Axis, Button, Led, LedColor};
 
 fn fixture_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/linux")
@@ -60,7 +60,10 @@ fn linux_demo_profile_loads_every_feature() {
     // Macro on FIRE in mode 2.
     let fire = &p.modes[1].buttons[Button::Fire.index()];
     assert_eq!(fire.kind, ActionType::Macro);
-    assert_eq!(fire.macro_steps, vec!["text:hello world", "delay:60", "enter"]);
+    assert_eq!(
+        fire.macro_steps,
+        vec!["text:hello world", "delay:60", "enter"]
+    );
 
     // MFD page switch on MFD SELECT in mode 1.
     let select = &p.modes[0].buttons[Button::MfdSelect.index()];

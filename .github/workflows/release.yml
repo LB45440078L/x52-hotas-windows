@@ -1,0 +1,109 @@
+name: release
+
+# Builds, tests, signs and publishes the installer when a version tag is pushed:
+#
+#   git tag v0.1.0 && git push origin v0.1.0
+#
+# The published release carries three assets, and all three are required for
+# auto-update to work:
+#
+#   X52 Pro Control_x.y.z_x64-setup.exe   the installer
+#   ....exe.sig                           minisign signature of that installer
+#   latest.json                           the manifest the updater fetches
+#
+# crates/x52-gui/tauri.conf.json points the updater at
+#   .../releases/latest/download/latest.json
+# which resolves only when the release is the repository's latest and is neither
+# a draft nor a pre-release. Flipping either flag silently breaks updates.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: release-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: release-
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # A release that ships failing tests is worse than a late release.
+      - name: Test
+        run: cargo test --workspace
+
+      - name: Lint
+        run: |
+          cargo fmt --all --check
+          # Clippy is advisory: the tree builds without rustc warnings, but a few
+          # style lints (field_reassign_with_default, needless_range_loop) remain
+          # in fixed-layout parsing code and should not block a release.
+          cargo clippy --workspace --all-targets
+
+      # The service is a bundled resource, so it must exist before the bundler
+      # runs or the installer is packaged without it.
+      - name: Build service
+        run: cargo build --release -p x52-service
+
+      - name: Build installer and sign it
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx --yes @tauri-apps/cli@2 build
+
+      # latest.json is not produced by Tauri. The asset URL uses the
+      # releases/latest/download form so the installer URL stays valid when a
+      # newer release replaces this one.
+      - name: Generate updater manifest
+        shell: pwsh
+        run: |
+          ./installer/make-latest-json.ps1 `
+            -BaseUrl "https://github.com/${{ github.repository }}/releases/latest/download" `
+            -Notes "X52 Pro Control ${{ github.ref_name }}"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: X52 Pro Control ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/nsis/*-setup.exe.sig
+            target/release/bundle/nsis/latest.json
+          body: |
+            Windows 11 x64. Run the setup exe; it installs the panel, the service,
+            vJoy (MIT, bundled unmodified) and the WinUSB binding in one step.
+
+            **Verify the download** against the attached `.sig` — the updater
+            refuses anything that does not match, and so should you.
+
+            Exported profiles and settings live in `%APPDATA%\X52 Pro Control`.

@@ -99,7 +99,10 @@ mod tests {
     #[test]
     fn override_directory_is_honoured() {
         std::env::set_var("X52PRO_DATA", "C:/tmp/x52test");
-        assert_eq!(profile_directory(), PathBuf::from("C:/tmp/x52test/profiles"));
+        assert_eq!(
+            profile_directory(),
+            PathBuf::from("C:/tmp/x52test/profiles")
+        );
         std::env::remove_var("X52PRO_DATA");
     }
 }

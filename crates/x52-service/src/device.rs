@@ -48,7 +48,11 @@ fn hid_info(dev: &hidapi::HidDevice) -> DeviceInfo {
             .ok()
             .flatten()
             .unwrap_or_else(|| "X52 Professional H.O.T.A.S.".to_string()),
-        serial: dev.get_serial_number_string().ok().flatten().unwrap_or_default(),
+        serial: dev
+            .get_serial_number_string()
+            .ok()
+            .flatten()
+            .unwrap_or_default(),
         release: 0,
     }
 }
@@ -98,7 +102,10 @@ fn try_winusb(stop: &Arc<AtomicBool>, tx: &Sender<DeviceMsg>) -> bool {
         serial: String::new(),
         release: 0,
     };
-    if tx.send(DeviceMsg::Connected(info, Some(device.clone()))).is_err() {
+    if tx
+        .send(DeviceMsg::Connected(info, Some(device.clone())))
+        .is_err()
+    {
         return true;
     }
 
@@ -133,7 +140,10 @@ fn try_hidapi(stop: &Arc<AtomicBool>, tx: &Sender<DeviceMsg>) -> bool {
         return false;
     };
 
-    if tx.send(DeviceMsg::Connected(hid_info(&device), None)).is_err() {
+    if tx
+        .send(DeviceMsg::Connected(hid_info(&device), None))
+        .is_err()
+    {
         return true;
     }
 

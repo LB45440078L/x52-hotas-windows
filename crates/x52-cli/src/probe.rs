@@ -70,7 +70,10 @@ fn info() -> i32 {
                 println!("  product     : {:04x}", d.product_id);
                 println!("  manufacturer: {}", d.manufacturer);
                 println!("  product     : {}", d.product);
-                println!("  serial      : {}", if d.serial.is_empty() { "-" } else { &d.serial });
+                println!(
+                    "  serial      : {}",
+                    if d.serial.is_empty() { "-" } else { &d.serial }
+                );
                 println!("  path        : {}", d.path);
                 println!("  firmware    : {:04x}", d.release);
             }
@@ -161,7 +164,7 @@ fn caps() -> i32 {
              MFD and clock need the vendor control transfer, which requires the\n\
              WinUSB backend: see docs/HARDWARE-MODE.md."
         );
-   }
+    }
     0
 }
 

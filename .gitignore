@@ -34,3 +34,22 @@ Thumbs.db
 # Local test profiles and logs
 *.local.json
 *.log
+
+# Secrets: the updater key and its password must never be committed.
+# The public half is safe and lives in crates/x52-gui/tauri.conf.json.
+*.key
+*.key.password
+*.pem
+*.pfx
+.env
+.env.*
+
+# Node / Tauri
+dist/
+.vite/
+*.tsbuildinfo
+
+# Local build noise
+*.bak
+*.orig
+*.rej

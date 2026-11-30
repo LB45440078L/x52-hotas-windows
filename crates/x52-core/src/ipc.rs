@@ -160,7 +160,10 @@ pub enum ServerEvent {
     Input(InputFrame),
     Action(ActionEvent),
     /// Free-form notice (device attached/detached, mode change...).
-    Notice { level: String, message: String },
+    Notice {
+        level: String,
+        message: String,
+    },
 }
 
 /// Successful reply payload.
@@ -259,7 +262,11 @@ impl Client {
     ) -> Result<Self, ClientError> {
         let mut last = String::new();
         for attempt in 0..attempts.max(1) {
-            match std::fs::OpenOptions::new().read(true).write(true).open(path) {
+            match std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(path)
+            {
                 Ok(file) => {
                     return Ok(Self {
                         file,
@@ -290,13 +297,15 @@ impl Client {
     }
 
     fn write_line(&mut self, value: &Value) -> Result<(), ClientError> {
-        let mut line = serde_json::to_string(value)
-            .map_err(|e| ClientError::Protocol(e.to_string()))?;
+        let mut line =
+            serde_json::to_string(value).map_err(|e| ClientError::Protocol(e.to_string()))?;
         line.push('\n');
         self.file
             .write_all(line.as_bytes())
             .map_err(|e| ClientError::Io(e.to_string()))?;
-        self.file.flush().map_err(|e| ClientError::Io(e.to_string()))
+        self.file
+            .flush()
+            .map_err(|e| ClientError::Io(e.to_string()))
     }
 
     fn read_line(&mut self) -> Result<String, ClientError> {
@@ -430,12 +439,21 @@ mod tests {
 
     #[test]
     fn events_serialise_to_the_documented_shape() {
-        let ev = ServerEvent::Input(InputFrame { a: [1; 7], b: 3, h: 0, tx: 8, ty: 8 });
+        let ev = ServerEvent::Input(InputFrame {
+            a: [1; 7],
+            b: 3,
+            h: 0,
+            tx: 8,
+            ty: 8,
+        });
         let v = serde_json::to_value(&ev).unwrap();
         assert_eq!(v["event"], "input");
         assert_eq!(v["data"]["b"], 3);
 
-        let ev = ServerEvent::Action(ActionEvent::Key { vk: 32, pressed: true });
+        let ev = ServerEvent::Action(ActionEvent::Key {
+            vk: 32,
+            pressed: true,
+        });
         let v = serde_json::to_value(&ev).unwrap();
         assert_eq!(v["event"], "action");
         assert_eq!(v["data"]["kind"], "key");

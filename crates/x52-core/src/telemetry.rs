@@ -66,7 +66,9 @@ pub fn http_get(host: &str, port: u16, path: &str, timeout: Duration) -> Result<
     let request = format!(
         "GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nUser-Agent: x52pro-windows\r\n\r\n"
     );
-    stream.write_all(request.as_bytes()).map_err(|e| e.to_string())?;
+    stream
+        .write_all(request.as_bytes())
+        .map_err(|e| e.to_string())?;
 
     let mut raw = Vec::new();
     let mut buf = [0u8; 8192];
@@ -125,8 +127,7 @@ pub fn parse_warthunder(
     state_json: &str,
     indicators_json: &str,
 ) -> Result<TelemetryValues, String> {
-    let state: Value =
-        serde_json::from_str(state_json).map_err(|e| format!("state: {e}"))?;
+    let state: Value = serde_json::from_str(state_json).map_err(|e| format!("state: {e}"))?;
     if !state.get("valid").and_then(Value::as_bool).unwrap_or(false) {
         return Err("no aircraft in flight".to_string());
     }
@@ -325,8 +326,8 @@ impl TelemetrySource for WarThunderSource {
     fn poll(&mut self) -> Result<TelemetryValues, String> {
         let state = http_get("127.0.0.1", 8111, "/state", Duration::from_millis(400))
             .map_err(|_| "localhost:8111 not answering (is a battle running?)".to_string())?;
-        let indicators =
-            http_get("127.0.0.1", 8111, "/indicators", Duration::from_millis(300)).unwrap_or_default();
+        let indicators = http_get("127.0.0.1", 8111, "/indicators", Duration::from_millis(300))
+            .unwrap_or_default();
         parse_warthunder(&state, &indicators)
     }
 }
@@ -403,13 +404,13 @@ mod tests {
 
     #[test]
     fn source_names_round_trip() {
-        for kind in [
-            TelemetrySourceKind::None,
-            TelemetrySourceKind::WarThunder,
-        ] {
+        for kind in [TelemetrySourceKind::None, TelemetrySourceKind::WarThunder] {
             assert_eq!(TelemetrySourceKind::from_name(kind.name()), Some(kind));
         }
-        assert_eq!(TelemetrySourceKind::from_name("WT"), Some(TelemetrySourceKind::WarThunder));
+        assert_eq!(
+            TelemetrySourceKind::from_name("WT"),
+            Some(TelemetrySourceKind::WarThunder)
+        );
         assert_eq!(TelemetrySourceKind::from_name("dcs"), None);
     }
 }

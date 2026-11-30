@@ -29,11 +29,9 @@ fn call(cmd: &str, args: Value) -> Result<Value, String> {
 
 #[tauri::command]
 async fn service_call(cmd: String, args: Option<Value>) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        call(&cmd, args.unwrap_or_else(|| json!({})))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || call(&cmd, args.unwrap_or_else(|| json!({}))))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -96,51 +94,45 @@ async fn install_update(app: tauri::AppHandle) -> Result<Value, String> {
 fn spawn_stream(app: tauri::AppHandle) {
     std::thread::Builder::new()
         .name("x52-panel-stream".into())
-        .spawn(move || {
-            loop {
-                match Client::connect_default() {
-                    Ok(mut client) => {
-                        let _ = app.emit("service", json!({ "connected": true }));
-                        if client.subscribe(true).is_err() {
-                            let _ = app.emit("service", json!({ "connected": false }));
-                            std::thread::sleep(Duration::from_secs(1));
-                            continue;
-                        }
-                        loop {
-                            match client.next_event() {
-                                Ok(ServerEvent::State(state)) => {
-                                    let _ = app.emit("state", state);
-                                }
-                                Ok(ServerEvent::Input(frame)) => {
-                                    let _ = app.emit("input", frame);
-                                }
-                                Ok(ServerEvent::Action(action)) => {
-                                    inject::execute(&action);
-                                    let _ = app.emit(
-                                        "action",
-                                        json!({ "text": inject::describe(&action) }),
-                                    );
-                                }
-                                Ok(ServerEvent::Notice { level, message }) => {
-                                    let _ = app.emit(
-                                        "notice",
-                                        json!({ "level": level, "message": message }),
-                                    );
-                                }
-                                Err(_) => break,
-                            }
-                        }
+        .spawn(move || loop {
+            match Client::connect_default() {
+                Ok(mut client) => {
+                    let _ = app.emit("service", json!({ "connected": true }));
+                    if client.subscribe(true).is_err() {
                         let _ = app.emit("service", json!({ "connected": false }));
+                        std::thread::sleep(Duration::from_secs(1));
+                        continue;
                     }
-                    Err(e) => {
-                        let _ = app.emit(
-                            "service",
-                            json!({ "connected": false, "error": e.to_string() }),
-                        );
+                    loop {
+                        match client.next_event() {
+                            Ok(ServerEvent::State(state)) => {
+                                let _ = app.emit("state", state);
+                            }
+                            Ok(ServerEvent::Input(frame)) => {
+                                let _ = app.emit("input", frame);
+                            }
+                            Ok(ServerEvent::Action(action)) => {
+                                inject::execute(&action);
+                                let _ = app
+                                    .emit("action", json!({ "text": inject::describe(&action) }));
+                            }
+                            Ok(ServerEvent::Notice { level, message }) => {
+                                let _ = app
+                                    .emit("notice", json!({ "level": level, "message": message }));
+                            }
+                            Err(_) => break,
+                        }
                     }
+                    let _ = app.emit("service", json!({ "connected": false }));
                 }
-                std::thread::sleep(Duration::from_secs(2));
+                Err(e) => {
+                    let _ = app.emit(
+                        "service",
+                        json!({ "connected": false, "error": e.to_string() }),
+                    );
+                }
             }
+            std::thread::sleep(Duration::from_secs(2));
         })
         .ok();
 }
@@ -157,7 +149,10 @@ fn service_exe() -> Result<std::path::PathBuf, String> {
     if candidate.exists() {
         return Ok(candidate);
     }
-    Err(format!("x52-service.exe is not next to the panel ({}). Reinstall the app.", dir.display()))
+    Err(format!(
+        "x52-service.exe is not next to the panel ({}). Reinstall the app.",
+        dir.display()
+    ))
 }
 
 /// Installs, starts, stops or removes the Windows service.

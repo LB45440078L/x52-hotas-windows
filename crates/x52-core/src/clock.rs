@@ -93,11 +93,19 @@ impl Clock {
     pub fn set_from_system(&mut self, local_time: bool) {
         if local_time {
             let now = Local::now();
-            self.set_date(now.day() as i32, now.month() as i32, now.year().rem_euclid(100));
+            self.set_date(
+                now.day() as i32,
+                now.month() as i32,
+                now.year().rem_euclid(100),
+            );
             self.set_time(now.hour() as i32, now.minute() as i32, ClockFormat::H24);
         } else {
             let now = Utc::now();
-            self.set_date(now.day() as i32, now.month() as i32, now.year().rem_euclid(100));
+            self.set_date(
+                now.day() as i32,
+                now.month() as i32,
+                now.year().rem_euclid(100),
+            );
             self.set_time(now.hour() as i32, now.minute() as i32, ClockFormat::H24);
         }
     }
@@ -132,7 +140,11 @@ impl Clock {
 
     /// Packing for clock 1: `h24 << 15 | hour << 8 | minute`.
     pub fn clock1_value(&self) -> u16 {
-        let h24 = if self.fmt[0] == ClockFormat::H12 { 0x8000 } else { 0 };
+        let h24 = if self.fmt[0] == ClockFormat::H12 {
+            0x8000
+        } else {
+            0
+        };
         h24 | (((self.hour & 0x7f) as u16) << 8) | (self.minute & 0xff) as u16
     }
 
@@ -151,7 +163,11 @@ impl Clock {
             }
         }
         off = magnitude;
-        let h24 = if self.format(index) == ClockFormat::H12 { 0x8000 } else { 0 };
+        let h24 = if self.format(index) == ClockFormat::H12 {
+            0x8000
+        } else {
+            0
+        };
         h24 | (if negative { 0x0400 } else { 0 }) | (off as u16 & 0x03ff)
     }
 
@@ -176,7 +192,11 @@ impl Clock {
             if !self.offset_dirty[idx - 1] {
                 continue;
             }
-            let cmd_id = if idx == 1 { cmd::CLOCK2_OFFSET } else { cmd::CLOCK3_OFFSET };
+            let cmd_id = if idx == 1 {
+                cmd::CLOCK2_OFFSET
+            } else {
+                cmd::CLOCK3_OFFSET
+            };
             dev.send(cmd_id, self.offset_value(idx))?;
             self.offset_dirty[idx - 1] = false;
         }
@@ -222,7 +242,10 @@ mod tests {
         c.set_time(9, 5, ClockFormat::H24);
         let mut t = RecordingTransport::new();
         c.flush(&mut t).unwrap();
-        assert_eq!(t.sent, vec![(0xc4, (2 << 8) | 29), (0xc8, 24), (0xc0, (9 << 8) | 5)]);
+        assert_eq!(
+            t.sent,
+            vec![(0xc4, (2 << 8) | 29), (0xc8, 24), (0xc0, (9 << 8) | 5)]
+        );
         let mut t2 = RecordingTransport::new();
         c.flush(&mut t2).unwrap();
         assert!(t2.sent.is_empty());

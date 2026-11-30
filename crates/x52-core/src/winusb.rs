@@ -11,7 +11,7 @@
 //! entry point fails with a clear "not bound" error otherwise, which is what the
 //! probe and the service report.
 
-#![allow(non_snake_case, non_camel_case_types)]
+#![allow(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 
 use std::ffi::c_void;
 
@@ -225,11 +225,17 @@ pub fn enumerate_interfaces(class: &GUID) -> Vec<String> {
         loop {
             let mut data = SP_DEVICE_INTERFACE_DATA {
                 cb_size: std::mem::size_of::<SP_DEVICE_INTERFACE_DATA>() as DWORD,
-                interface_class_guid: GUID { data1: 0, data2: 0, data3: 0, data4: [0; 8] },
+                interface_class_guid: GUID {
+                    data1: 0,
+                    data2: 0,
+                    data3: 0,
+                    data4: [0; 8],
+                },
                 flags: 0,
                 reserved: 0,
             };
-            if SetupDiEnumDeviceInterfaces(set, std::ptr::null_mut(), class, index, &mut data) == 0 {
+            if SetupDiEnumDeviceInterfaces(set, std::ptr::null_mut(), class, index, &mut data) == 0
+            {
                 break;
             }
             index += 1;
@@ -250,7 +256,11 @@ pub fn enumerate_interfaces(class: &GUID) -> Vec<String> {
             let mut buffer = vec![0u8; required as usize];
             // cbSize of SP_DEVICE_INTERFACE_DETAIL_DATA_W is 8 on x64 (DWORD +
             // padded WCHAR[1]); the Windows samples hard-code the size.
-            let cb: DWORD = if cfg!(target_pointer_width = "64") { 8 } else { 6 };
+            let cb: DWORD = if cfg!(target_pointer_width = "64") {
+                8
+            } else {
+                6
+            };
             std::ptr::copy_nonoverlapping(
                 &cb as *const DWORD as *const u8,
                 buffer.as_mut_ptr(),
@@ -273,7 +283,9 @@ pub fn enumerate_interfaces(class: &GUID) -> Vec<String> {
             while *path_ptr.add(len) != 0 {
                 len += 1;
             }
-            out.push(String::from_utf16_lossy(std::slice::from_raw_parts(path_ptr, len)));
+            out.push(String::from_utf16_lossy(std::slice::from_raw_parts(
+                path_ptr, len,
+            )));
         }
         SetupDiDestroyDeviceInfoList(set);
     }
@@ -305,7 +317,12 @@ pub fn enumerate_usb_devices(vid: u16, pid: u16) -> Vec<UsbDevice> {
         loop {
             let mut data = SP_DEVICE_INTERFACE_DATA {
                 cb_size: std::mem::size_of::<SP_DEVICE_INTERFACE_DATA>() as DWORD,
-                interface_class_guid: GUID { data1: 0, data2: 0, data3: 0, data4: [0; 8] },
+                interface_class_guid: GUID {
+                    data1: 0,
+                    data2: 0,
+                    data3: 0,
+                    data4: [0; 8],
+                },
                 flags: 0,
                 reserved: 0,
             };
@@ -337,7 +354,11 @@ pub fn enumerate_usb_devices(vid: u16, pid: u16) -> Vec<UsbDevice> {
             let mut buffer = vec![0u8; required as usize];
             // cbSize of SP_DEVICE_INTERFACE_DETAIL_DATA_W is 8 on x64 (DWORD +
             // padded WCHAR[1]); the Windows samples hard-code the size.
-            let cb: DWORD = if cfg!(target_pointer_width = "64") { 8 } else { 6 };
+            let cb: DWORD = if cfg!(target_pointer_width = "64") {
+                8
+            } else {
+                6
+            };
             std::ptr::copy_nonoverlapping(
                 &cb as *const DWORD as *const u8,
                 buffer.as_mut_ptr(),
@@ -365,7 +386,10 @@ pub fn enumerate_usb_devices(vid: u16, pid: u16) -> Vec<UsbDevice> {
 
             // Match on the device instance id embedded in the interface path.
             if path.to_uppercase().contains(&needle) {
-                out.push(UsbDevice { instance_id: path.clone(), path });
+                out.push(UsbDevice {
+                    instance_id: path.clone(),
+                    path,
+                });
             }
         }
         SetupDiDestroyDeviceInfoList(set);
@@ -511,7 +535,13 @@ impl WinUsbDevice {
                 &timeout as *const DWORD as *const c_void,
             );
 
-            Ok(Self { file, winusb, pipe_in, packet_size, path: path.to_string() })
+            Ok(Self {
+                file,
+                winusb,
+                pipe_in,
+                packet_size,
+                path: path.to_string(),
+            })
         }
     }
 
@@ -536,7 +566,9 @@ impl WinUsbDevice {
             )
         };
         if ok == 0 {
-            return Err(format!("control transfer failed ({})", unsafe { GetLastError() }));
+            return Err(format!("control transfer failed ({})", unsafe {
+                GetLastError()
+            }));
         }
         Ok(())
     }

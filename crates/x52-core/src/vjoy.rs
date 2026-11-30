@@ -22,7 +22,7 @@
 //! three padding bytes before the first `LONG`. Getting that wrong shifts every
 //! axis by one byte.
 
-#![allow(non_snake_case)]
+#![allow(non_snake_case, clippy::upper_case_acronyms)]
 
 use std::ffi::c_void;
 
@@ -168,7 +168,11 @@ impl VJoy {
                     last = format!("cannot open {path} ({})", GetLastError());
                     continue;
                 }
-                return Ok(Self { handle, device_id, path });
+                return Ok(Self {
+                    handle,
+                    device_id,
+                    path,
+                });
             }
         }
         Err(last)
@@ -190,7 +194,9 @@ impl VJoy {
             )
         };
         if ok == 0 {
-            return Err(format!("LOAD_POSITIONS failed ({})", unsafe { GetLastError() }));
+            return Err(format!("LOAD_POSITIONS failed ({})", unsafe {
+                GetLastError()
+            }));
         }
         Ok(())
     }
@@ -214,7 +220,9 @@ impl VJoy {
             )
         };
         if ok == 0 {
-            return Err(format!("GET_POSITIONS failed ({})", unsafe { GetLastError() }));
+            return Err(format!("GET_POSITIONS failed ({})", unsafe {
+                GetLastError()
+            }));
         }
         Ok(position)
     }

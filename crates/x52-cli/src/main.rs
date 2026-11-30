@@ -80,7 +80,14 @@ fn connect() -> Result<Client, i32> {
 
 fn print_status(st: &Value) {
     let connected = st["connected"].as_bool().unwrap_or(false);
-    print!("Device      : {}", if connected { "connected" } else { "DISCONNECTED" });
+    print!(
+        "Device      : {}",
+        if connected {
+            "connected"
+        } else {
+            "DISCONNECTED"
+        }
+    );
     let last_error = st["last_error"].as_str().unwrap_or("");
     if !last_error.is_empty() {
         print!(" ({last_error})");
@@ -97,7 +104,11 @@ fn print_status(st: &Value) {
     println!(
         "Mode        : {}   shift: {}   page: {}",
         st["mode"].as_i64().unwrap_or(1),
-        if st["shift"].as_bool().unwrap_or(false) { "on" } else { "off" },
+        if st["shift"].as_bool().unwrap_or(false) {
+            "on"
+        } else {
+            "off"
+        },
         st["page"].as_str().unwrap_or("-")
     );
 
@@ -133,7 +144,11 @@ fn print_status(st: &Value) {
         for (name, value) in axes {
             let v = value.as_f64().unwrap_or(0.0);
             let filled = (v * 30.0 + 0.5) as usize;
-            let bar = format!("{}{}", "#".repeat(filled.min(30)), ".".repeat(30 - filled.min(30)));
+            let bar = format!(
+                "{}{}",
+                "#".repeat(filled.min(30)),
+                ".".repeat(30 - filled.min(30))
+            );
             println!("  {} [{bar}] {:3}%", pad(name, 10), (v * 100.0) as i64);
         }
     }
@@ -309,7 +324,11 @@ fn run(cmd: &str, rest: &[String]) -> i32 {
                 Ok(v) => {
                     println!(
                         "stopwatch {op} ({}, {} ms)",
-                        if v["running"].as_bool().unwrap_or(false) { "running" } else { "stopped" },
+                        if v["running"].as_bool().unwrap_or(false) {
+                            "running"
+                        } else {
+                            "stopped"
+                        },
                         v["elapsed_ms"].as_u64().unwrap_or(0)
                     );
                     0
@@ -434,7 +453,10 @@ fn profile_command(client: &mut Client, rest: &[String]) -> i32 {
         }
         "show" => match request(client, json!({"action": "get"})) {
             Ok(v) => {
-                println!("{}", serde_json::to_string_pretty(&v["profile"]).unwrap_or_default());
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&v["profile"]).unwrap_or_default()
+                );
                 0
             }
             Err(code) => code,
@@ -504,7 +526,10 @@ fn profile_command(client: &mut Client, rest: &[String]) -> i32 {
                 Err(e) => return fail(e),
             };
             let name = profile.name.clone();
-            match request(client, json!({"action": "set", "profile": profile.to_json()})) {
+            match request(
+                client,
+                json!({"action": "set", "profile": profile.to_json()}),
+            ) {
                 Ok(_) => match request(client, json!({"action": "save", "name": name})) {
                     Ok(v) => {
                         println!("imported {}", v["profile"].as_str().unwrap_or(""));
@@ -633,7 +658,11 @@ fn diagnostics_command(client: &mut Client) -> i32 {
 }
 
 fn drift_command(client: &mut Client, rest: &[String]) -> i32 {
-    let seconds = rest.first().and_then(|s| s.parse::<u64>().ok()).unwrap_or(5).max(1);
+    let seconds = rest
+        .first()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(5)
+        .max(1);
     if let Err(e) = client.request("drift", json!({"op": "start"})) {
         return fail(e);
     }

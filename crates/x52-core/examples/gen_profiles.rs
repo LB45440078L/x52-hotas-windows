@@ -20,7 +20,9 @@ fn main() {
         ("Demo.json", Profile::make_example()),
     ] {
         let path = out.join(file);
-        profile.save(&path).unwrap_or_else(|e| panic!("{file}: {e}"));
+        profile
+            .save(&path)
+            .unwrap_or_else(|e| panic!("{file}: {e}"));
         println!("wrote {}", path.display());
     }
 }

@@ -11,6 +11,15 @@
 </p>
 
 <p align="center">
+  <a href="../../actions/workflows/ci.yml"><img src="../../actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/LB45440078L/x52-hotas-windows?display_name=tag" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/licence-BSD--3--Clause-blue" alt="BSD-3-Clause">
+  <img src="https://img.shields.io/badge/platform-Windows%2011%20x64-0078D6" alt="Windows 11 x64">
+  <img src="https://img.shields.io/badge/Rust%20%2B%20Tauri%20v2-000000" alt="Rust + Tauri v2">
+  <a href="THIRD-PARTY-NOTICES.md"><img src="https://img.shields.io/badge/bundles-vJoy%20(MIT)-green" alt="Bundles vJoy"></a>
+</p>
+
+<p align="center">
   <img src="docs/images/overview.jpg" width="880"
        alt="The control panel: circular stick gimbal, MFD mirror, mode selector and live axis bars">
 </p>
@@ -118,6 +127,22 @@ installer/           driver package, build and signing scripts
 docs/                install, hardware mode, feature parity
 profiles/            default and demo profiles
 ```
+
+## Screenshots
+
+**Overview** — circular stick gimbal with twist arc, a live mirror of the MFD, the
+mode selector, and every axis at 50 Hz.
+
+<p align="center">
+  <img src="docs/images/overview.jpg" width="880" alt="Overview: gimbal, MFD mirror, mode, axes">
+</p>
+
+**Test** — live input including hat, ministick and a button readout that names the
+button number being pressed, alongside a health check that runs on open.
+
+<p align="center">
+  <img src="docs/images/test-page.jpg" width="880" alt="Test page: live input, button readout and diagnostics">
+</p>
 
 ## Known limitations
 

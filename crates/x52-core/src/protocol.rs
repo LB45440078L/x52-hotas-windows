@@ -62,8 +62,7 @@ pub mod cmd {
 }
 
 /// MFD line base command per line index (0..2).
-pub const MFD_LINE_BASE: [u16; MFD_LINE_COUNT] =
-    [cmd::MFD_LINE1, cmd::MFD_LINE2, cmd::MFD_LINE3];
+pub const MFD_LINE_BASE: [u16; MFD_LINE_COUNT] = [cmd::MFD_LINE1, cmd::MFD_LINE2, cmd::MFD_LINE3];
 
 pub const INDICATOR_ON: u16 = 0x51;
 pub const INDICATOR_OFF: u16 = 0x50;
@@ -101,7 +100,9 @@ pub mod led_id {
 }
 
 /// Logical (user facing) LEDs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 #[repr(u8)]
 pub enum Led {
     Fire = 0,
@@ -167,7 +168,9 @@ impl Led {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 #[repr(u8)]
 pub enum LedColor {
     #[serde(rename = "off")]
@@ -230,14 +233,20 @@ pub fn led_wiring(led: Led) -> LedWiring {
         Led::Clutch => (I_RED, I_GREEN, true),
         Led::Throttle => (THROTTLE, THROTTLE, false),
     };
-    LedWiring { red, green, bicolour }
+    LedWiring {
+        red,
+        green,
+        bicolour,
+    }
 }
 
 // ---------------------------------------------------------------------------
 // Buttons and axes
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 #[repr(u8)]
 pub enum Button {
     TriggerPrimary = 0,
@@ -383,7 +392,9 @@ impl Button {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 #[repr(u8)]
 pub enum Axis {
     X = 0,
@@ -413,8 +424,9 @@ impl Axis {
     }
 
     pub fn name(self) -> &'static str {
-        const NAMES: [&str; AXIS_COUNT] =
-            ["x", "y", "twist", "throttle", "rotary-x", "rotary-y", "slider"];
+        const NAMES: [&str; AXIS_COUNT] = [
+            "x", "y", "twist", "throttle", "rotary-x", "rotary-y", "slider",
+        ];
         NAMES[self.index()]
     }
 

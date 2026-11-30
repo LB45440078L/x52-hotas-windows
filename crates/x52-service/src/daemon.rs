@@ -160,7 +160,10 @@ impl OutputSink for ChannelSink {
         let _ = self.tx.send(ActionEvent::Key { vk, pressed });
     }
     fn mouse_button(&mut self, button: MouseButton, pressed: bool) {
-        let _ = self.tx.send(ActionEvent::Mouse { button: button as u8, pressed });
+        let _ = self.tx.send(ActionEvent::Mouse {
+            button: button as u8,
+            pressed,
+        });
     }
     fn wheel(&mut self, delta: i32) {
         let _ = self.tx.send(ActionEvent::Wheel { delta });
@@ -170,7 +173,10 @@ impl OutputSink for ChannelSink {
             pad.axis(index, value);
         }
         if self.forward_pad {
-            let _ = self.tx.send(ActionEvent::Axis { index: index as u8, value });
+            let _ = self.tx.send(ActionEvent::Axis {
+                index: index as u8,
+                value,
+            });
         }
     }
     fn button(&mut self, index: usize, pressed: bool) {
@@ -178,7 +184,10 @@ impl OutputSink for ChannelSink {
             pad.button(index, pressed);
         }
         if self.forward_pad {
-            let _ = self.tx.send(ActionEvent::PadButton { index: index as u8, pressed });
+            let _ = self.tx.send(ActionEvent::PadButton {
+                index: index as u8,
+                pressed,
+            });
         }
     }
     fn hat(&mut self, direction: i32) {
@@ -186,7 +195,9 @@ impl OutputSink for ChannelSink {
             pad.hat(direction);
         }
         if self.forward_pad {
-            let _ = self.tx.send(ActionEvent::Hat { direction: direction as i8 });
+            let _ = self.tx.send(ActionEvent::Hat {
+                direction: direction as i8,
+            });
         }
     }
     fn thumb(&mut self, x: i32, y: i32) {
@@ -194,11 +205,16 @@ impl OutputSink for ChannelSink {
             pad.thumb(x, y);
         }
         if self.forward_pad {
-            let _ = self.tx.send(ActionEvent::Thumb { x: x as i8, y: y as i8 });
+            let _ = self.tx.send(ActionEvent::Thumb {
+                x: x as i8,
+                y: y as i8,
+            });
         }
     }
     fn exec(&mut self, command: &str) {
-        let _ = self.tx.send(ActionEvent::Exec { command: command.to_string() });
+        let _ = self.tx.send(ActionEvent::Exec {
+            command: command.to_string(),
+        });
     }
 }
 
@@ -409,15 +425,18 @@ impl Daemon {
     // Device lifecycle
     // -----------------------------------------------------------------------
 
-    fn on_connected(&mut self, info: DeviceInfo, winusb: Option<Arc<x52_core::winusb::WinUsbDevice>>) {
+    fn on_connected(
+        &mut self,
+        info: DeviceInfo,
+        winusb: Option<Arc<x52_core::winusb::WinUsbDevice>>,
+    ) {
         log::info!("device connected: {} {}", info.manufacturer, info.product);
         self.connected = true;
         self.last_error.clear();
 
         let (transport, output, note) = match winusb {
             Some(handle) => {
-                self.transport =
-                    Some(Box::new(x52_core::transport::WinUsbTransport::new(handle)));
+                self.transport = Some(Box::new(x52_core::transport::WinUsbTransport::new(handle)));
                 (
                     "winusb",
                     true,
@@ -538,7 +557,11 @@ impl Daemon {
     fn sync_clock(&mut self) {
         let settings = self.engine.profile.settings.clone();
         self.clock.set_from_system(true);
-        let fmt = if settings.clock_24h { ClockFormat::H24 } else { ClockFormat::H12 };
+        let fmt = if settings.clock_24h {
+            ClockFormat::H24
+        } else {
+            ClockFormat::H12
+        };
         self.clock.set_offset(1, settings.clock2_offset, fmt);
         self.clock.set_offset(2, settings.clock3_offset, fmt);
     }
@@ -547,8 +570,10 @@ impl Daemon {
         self.profile_name = p.name.clone();
         self.engine.set_profile(p);
         self.forced_leds.clear();
-        self.mfd.set_brightness(self.engine.profile.settings.mfd_brightness as u8);
-        self.leds.set_brightness(self.engine.profile.settings.led_brightness as u8);
+        self.mfd
+            .set_brightness(self.engine.profile.settings.mfd_brightness as u8);
+        self.leds
+            .set_brightness(self.engine.profile.settings.led_brightness as u8);
         self.sync_clock();
         self.apply_leds();
         self.timers.mfd = 0;
@@ -635,7 +660,10 @@ impl Daemon {
 
         let mut leds = BTreeMap::new();
         for led in Led::ALL {
-            leds.insert(led.name().to_string(), self.leds.get(led).name().to_string());
+            leds.insert(
+                led.name().to_string(),
+                self.leds.get(led).name().to_string(),
+            );
         }
 
         let mut axes = BTreeMap::new();
@@ -649,7 +677,11 @@ impl Daemon {
             drift_axes.insert(
                 axis.name().to_string(),
                 DriftAxis {
-                    offset: if axis.is_centred() { stats.offset_from_centre() } else { 0.0 },
+                    offset: if axis.is_centred() {
+                        stats.offset_from_centre()
+                    } else {
+                        0.0
+                    },
                     jitter: stats.jitter(),
                     mean: stats.mean,
                     min: stats.minimum,
@@ -746,7 +778,11 @@ impl Daemon {
     }
 
     fn handle_request(&mut self, id: u64, req: Value) {
-        let cmd = req.get("cmd").and_then(Value::as_str).unwrap_or("").to_string();
+        let cmd = req
+            .get("cmd")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         let args = req.get("args").cloned().unwrap_or_else(|| json!({}));
         log::debug!("request {id}: {cmd}");
 
@@ -760,7 +796,13 @@ impl Daemon {
             }
             "subscribe" => {
                 let stream = ipc::jbool(&args, "stream", false);
-                self.server.set_flags(id, ClientFlags { subscribed: true, stream });
+                self.server.set_flags(
+                    id,
+                    ClientFlags {
+                        subscribed: true,
+                        stream,
+                    },
+                );
                 self.reply(id, &req, json!({"ok": true}));
                 let ev = ServerEvent::State(Box::new(self.state()));
                 if let Ok(v) = serde_json::to_value(ev) {
@@ -1083,7 +1125,10 @@ impl Daemon {
                 self.tele_kind = kind;
                 *TELEMETRY_KIND.lock().unwrap() = kind;
                 let mut t = self.telemetry.lock().unwrap();
-                *t = TelemetrySample { source: kind.name().to_string(), ..Default::default() };
+                *t = TelemetrySample {
+                    source: kind.name().to_string(),
+                    ..Default::default()
+                };
             }
         }
         if let Some(lines) = args.get("lines").and_then(Value::as_array) {
@@ -1103,7 +1148,11 @@ impl Daemon {
                     continue;
                 }
                 parsed.push(x52_core::rules::TelemetryRule {
-                    name: item.get("name").and_then(Value::as_str).unwrap_or("").to_string(),
+                    name: item
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
                     condition: condition.to_string(),
                     led: item
                         .get("led")
@@ -1166,7 +1215,11 @@ impl Daemon {
                 Err(_) => failures += 1,
             }
         }
-        let avg = if 20 > failures { total / (20 - failures) as f64 } else { 0.0 };
+        let avg = if 20 > failures {
+            total / (20 - failures) as f64
+        } else {
+            0.0
+        };
         let out = json!({
             "samples": 20,
             "failures": failures,
@@ -1231,7 +1284,10 @@ impl Daemon {
         checks.push(if self.settings.virtual_joystick {
             Check::ok("Virtual pad", "hardware mode")
         } else {
-            Check::warn("Virtual pad", "passthrough mode: the physical stick is visible to games")
+            Check::warn(
+                "Virtual pad",
+                "passthrough mode: the physical stick is visible to games",
+            )
         });
 
         if self.drift.samples() > 0 {
@@ -1239,7 +1295,10 @@ impl Daemon {
                 checks.push(classify_centre(axis, &self.drift.axis(axis)));
             }
         } else {
-            checks.push(Check::warn("Axis rest position", "run a drift test to measure it"));
+            checks.push(Check::warn(
+                "Axis rest position",
+                "run a drift test to measure it",
+            ));
         }
 
         let now = self.now_us();
@@ -1248,7 +1307,10 @@ impl Daemon {
             // holds the bit for the selected position for as long as it stays
             // there. Treating that as a stuck button reports a fault that does
             // not exist.
-            if matches!(Button::ALL[i], Button::Mode1 | Button::Mode2 | Button::Mode3) {
+            if matches!(
+                Button::ALL[i],
+                Button::Mode1 | Button::Mode2 | Button::Mode3
+            ) {
                 continue;
             }
             if self.button_since[i] != 0 && now.saturating_sub(self.button_since[i]) > 8_000_000 {
@@ -1444,9 +1506,7 @@ impl Daemon {
                 self.timers.push = now + STATE_PUSH_US;
             }
 
-            if self.input_dirty
-                && now.saturating_sub(self.last_input_push_us) >= INPUT_PUSH_US
-            {
+            if self.input_dirty && now.saturating_sub(self.last_input_push_us) >= INPUT_PUSH_US {
                 let ev = ServerEvent::Input(InputFrame::from_state(&self.state));
                 if let Ok(v) = serde_json::to_value(ev) {
                     self.server.broadcast(&v, true);
@@ -1533,7 +1593,10 @@ impl Daemon {
     fn persist(&mut self) {
         if self.dirty_profile && self.settings.autosave {
             self.engine.profile.name = self.profile_name.clone();
-            if let Err(e) = self.engine.profile.save(&paths::profile_path_for(&self.profile_name))
+            if let Err(e) = self
+                .engine
+                .profile
+                .save(&paths::profile_path_for(&self.profile_name))
             {
                 log::warn!("autosave: {e}");
             }

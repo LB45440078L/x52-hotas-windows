@@ -51,7 +51,13 @@ const NAN: f64 = f64::NAN;
 
 impl<'a> Parser<'a> {
     fn new(src: &'a str, vars: &'a TelemetryValues) -> Self {
-        Self { src, bytes: src.as_bytes(), vars, pos: 0, error: String::new() }
+        Self {
+            src,
+            bytes: src.as_bytes(),
+            vars,
+            pos: 0,
+            error: String::new(),
+        }
     }
 
     fn skip(&mut self) {
@@ -84,7 +90,11 @@ impl<'a> Parser<'a> {
         loop {
             if self.accept("||") || self.accept("or") {
                 let right = self.parse_and();
-                left = if left != 0.0 || right != 0.0 { 1.0 } else { 0.0 };
+                left = if left != 0.0 || right != 0.0 {
+                    1.0
+                } else {
+                    0.0
+                };
             } else {
                 return left;
             }
@@ -96,7 +106,11 @@ impl<'a> Parser<'a> {
         loop {
             if self.accept("&&") || self.accept("and") {
                 let right = self.parse_not();
-                left = if left != 0.0 && right != 0.0 { 1.0 } else { 0.0 };
+                left = if left != 0.0 && right != 0.0 {
+                    1.0
+                } else {
+                    0.0
+                };
             } else {
                 return left;
             }
@@ -113,8 +127,14 @@ impl<'a> Parser<'a> {
 
     fn parse_comparison(&mut self) -> f64 {
         let left = self.parse_sum();
-        const OPS: [(&str, u8); 6] =
-            [("<=", 0), (">=", 1), ("==", 2), ("!=", 3), ("<", 4), (">", 5)];
+        const OPS: [(&str, u8); 6] = [
+            ("<=", 0),
+            (">=", 1),
+            ("==", 2),
+            ("!=", 3),
+            ("<", 4),
+            (">", 5),
+        ];
         for (text, kind) in OPS {
             if self.accept(text) {
                 let right = self.parse_sum();
@@ -184,8 +204,9 @@ impl<'a> Parser<'a> {
             let mut i = start;
             while i < self.bytes.len() {
                 let b = self.bytes[i];
-                let exponent_sign =
-                    (b == b'+' || b == b'-') && i > start && matches!(self.bytes[i - 1], b'e' | b'E');
+                let exponent_sign = (b == b'+' || b == b'-')
+                    && i > start
+                    && matches!(self.bytes[i - 1], b'e' | b'E');
                 if b.is_ascii_digit() || b == b'.' || b == b'e' || b == b'E' || exponent_sign {
                     i += 1;
                 } else {
@@ -220,10 +241,7 @@ impl<'a> Parser<'a> {
 
 /// Evaluates a condition. Missing values make a comparison false rather than an
 /// error, matching the Linux implementation.
-pub fn evaluate_condition(
-    expression: &str,
-    values: &TelemetryValues,
-) -> Result<bool, String> {
+pub fn evaluate_condition(expression: &str, values: &TelemetryValues) -> Result<bool, String> {
     if expression.trim().is_empty() {
         return Err("empty condition".to_string());
     }

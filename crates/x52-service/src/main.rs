@@ -139,25 +139,26 @@ fn ensure_data_dir() {
 }
 
 fn init_console_logging() {
-    let _ = env_logger::Builder::from_env(
-        env_logger::Env::default().default_filter_or("info"),
-    )
-    .format_timestamp_millis()
-    .try_init();
+    let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
+        .format_timestamp_millis()
+        .try_init();
 }
 
 fn init_service_logging() {
     let dir = paths::data_dir();
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join("service.log");
-    match std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+    match std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
         Ok(file) => {
-            let _ = env_logger::Builder::from_env(
-                env_logger::Env::default().default_filter_or("info"),
-            )
-            .format_timestamp_millis()
-            .target(env_logger::Target::Pipe(Box::new(file)))
-            .try_init();
+            let _ =
+                env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
+                    .format_timestamp_millis()
+                    .target(env_logger::Target::Pipe(Box::new(file)))
+                    .try_init();
         }
         Err(_) => {
             // No log file: better to run without logs than not at all.
@@ -281,15 +282,15 @@ fn manager(access: ServiceManagerAccess) -> Result<ServiceManager, String> {
 }
 
 fn run_install() -> i32 {
-    let manager = match manager(ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE)
-    {
-        Ok(m) => m,
-        Err(e) => {
-            eprintln!("x52-service: cannot open the service manager: {e}");
-            eprintln!("Run this from an elevated shell.");
-            return 1;
-        }
-    };
+    let manager =
+        match manager(ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE) {
+            Ok(m) => m,
+            Err(e) => {
+                eprintln!("x52-service: cannot open the service manager: {e}");
+                eprintln!("Run this from an elevated shell.");
+                return 1;
+            }
+        };
 
     let exe = match std::env::current_exe() {
         Ok(p) => p,
@@ -435,4 +436,3 @@ fn print_status() -> i32 {
         }
     }
 }
-
