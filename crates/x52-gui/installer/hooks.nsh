@@ -40,6 +40,14 @@
     DetailPrint "Binding the X52 Pro to WinUSB (this enables the MFD and LEDs)..."
     ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$2\install-driver.ps1"' $0
     DetailPrint "Driver binding returned $0"
+
+    ; WinUSB takes the device out of DirectInput, so the vJoy pad is what keeps a
+    ; controller visible to games. If vJoy is missing the service disables the pad
+    ; and games see nothing - so say so loudly instead of failing quietly.
+    ${IfNot} ${FileExists} "$WINDIR\System32\drivers\vjoy.sys"
+      MessageBox MB_ICONEXCLAMATION|MB_OK \
+        "The X52 Pro was switched to WinUSB, which enables the MFD and LEDs, but vJoy is not installed.$\r$\n$\r$\nWinUSB removes the device from DirectInput, so until vJoy is installed games will not see a joystick.$\r$\n$\r$\nInstall vJoy 2.2.2.0 from https://sourceforge.net/projects/vjoystick/ and reboot, or run installer\install-driver.ps1 -Rollback to put the joystick back on the standard driver."
+    ${EndIf}
   ${Else}
     DetailPrint "Driver package not found - the MFD and LEDs stay dark until it is installed."
   ${EndIf}
