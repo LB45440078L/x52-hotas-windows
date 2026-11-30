@@ -28,6 +28,12 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # The service is a resource of the GUI crate and the build script refuses to
+      # compile if it is missing, so it has to exist before anything compiles the
+      # workspace - including the test run.
+      - name: Build service
+        run: cargo build --release -p x52-service
+
       - name: Test
         run: cargo test --workspace --all-targets
 
