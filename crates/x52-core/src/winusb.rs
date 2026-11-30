@@ -166,7 +166,40 @@ extern "system" {
     ) -> HANDLE;
     fn CloseHandle(object: HANDLE) -> BOOL;
     fn GetLastError() -> DWORD;
+    fn CreateEventW(
+        attributes: *mut c_void,
+        manual_reset: BOOL,
+        initial_state: BOOL,
+        name: LPCWSTR,
+    ) -> HANDLE;
+    fn GetOverlappedResult(
+        file: HANDLE,
+        overlapped: *mut Overlapped,
+        transferred: *mut DWORD,
+        wait: BOOL,
+    ) -> BOOL;
 }
+
+/// `OVERLAPPED`, needed because the WinUSB handle is opened for overlapped I/O.
+#[repr(C)]
+pub struct Overlapped {
+    internal: usize,
+    internal_high: usize,
+    offset: DWORD,
+    offset_high: DWORD,
+    h_event: HANDLE,
+}
+
+const ERROR_IO_PENDING: DWORD = 997;
+const ERROR_OPERATION_ABORTED: DWORD = 995;
+const ERROR_TIMEOUT: DWORD = 1460;
+/// What PIPE_TRANSFER_TIMEOUT actually returns. The X52 sends nothing while the
+/// stick is still, so this is the normal idle case, not a failure.
+const ERROR_SEMAPHORE_TIMEOUT: DWORD = 121;
+/// How long a blocked read waits before giving up, so the reader thread can see
+/// a shutdown request or a pulled cable instead of hanging forever.
+const PIPE_TRANSFER_TIMEOUT: DWORD = 0x03;
+const READ_TIMEOUT_MS: DWORD = 250;
 
 const RAW_IO_AVAILABLE: DWORD = 0x01;
 
@@ -467,6 +500,17 @@ impl WinUsbDevice {
                 &raw_io as *const u8 as *const c_void,
             );
 
+            // Bound the blocking read so the reader thread can observe a
+            // shutdown request or a pulled cable.
+            let timeout: DWORD = READ_TIMEOUT_MS;
+            WinUsb_SetPipePolicy(
+                winusb,
+                pipe_in,
+                PIPE_TRANSFER_TIMEOUT,
+                std::mem::size_of::<DWORD>() as DWORD,
+                &timeout as *const DWORD as *const c_void,
+            );
+
             Ok(Self { file, winusb, pipe_in, packet_size, path: path.to_string() })
         }
     }
@@ -499,21 +543,59 @@ impl WinUsbDevice {
 
     /// Blocking read of one input report. Returns the number of bytes.
     pub fn read(&self, buffer: &mut [u8]) -> Result<usize, String> {
-        let mut read: DWORD = 0;
-        let ok = unsafe {
-            WinUsb_ReadPipe(
+        unsafe {
+            // The handle is overlapped, so every read needs its own OVERLAPPED
+            // and event. Passing NULL made each call block for seconds and
+            // delivered ~0.3 Hz instead of the device's ~47 Hz.
+            let event = CreateEventW(std::ptr::null_mut(), 1, 0, std::ptr::null());
+            if event.is_null() {
+                return Err("CreateEvent failed".to_string());
+            }
+            let mut overlapped: Overlapped = std::mem::zeroed();
+            overlapped.h_event = event;
+
+            let mut read: DWORD = 0;
+            let ok = WinUsb_ReadPipe(
                 self.winusb,
                 self.pipe_in,
                 buffer.as_mut_ptr(),
                 buffer.len() as DWORD,
                 &mut read,
-                std::ptr::null_mut(),
-            )
-        };
-        if ok == 0 {
-            return Err(format!("read pipe failed ({})", unsafe { GetLastError() }));
+                &mut overlapped as *mut Overlapped as *mut c_void,
+            );
+
+            let result = if ok != 0 {
+                Ok(read as usize)
+            } else {
+                let err = GetLastError();
+                if err == ERROR_IO_PENDING {
+                    if GetOverlappedResult(self.winusb, &mut overlapped, &mut read, 1) != 0 {
+                        Ok(read as usize)
+                    } else {
+                        let e = GetLastError();
+                        // An idle pipe or a shutdown is not a failure.
+                        if e == ERROR_TIMEOUT
+                            || e == ERROR_OPERATION_ABORTED
+                            || e == ERROR_SEMAPHORE_TIMEOUT
+                        {
+                            Ok(0)
+                        } else {
+                            Err(format!("read pipe failed ({e})"))
+                        }
+                    }
+                } else if err == ERROR_TIMEOUT
+                    || err == ERROR_OPERATION_ABORTED
+                    || err == ERROR_SEMAPHORE_TIMEOUT
+                {
+                    Ok(0)
+                } else {
+                    Err(format!("read pipe failed ({err})"))
+                }
+            };
+
+            CloseHandle(event);
+            result
         }
-        Ok(read as usize)
     }
 
     pub fn packet_size(&self) -> usize {

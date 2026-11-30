@@ -1244,6 +1244,13 @@ impl Daemon {
 
         let now = self.now_us();
         for i in 0..BUTTON_COUNT {
+            // The mode dial is a selector, not a momentary button: the device
+            // holds the bit for the selected position for as long as it stays
+            // there. Treating that as a stuck button reports a fault that does
+            // not exist.
+            if matches!(Button::ALL[i], Button::Mode1 | Button::Mode2 | Button::Mode3) {
+                continue;
+            }
             if self.button_since[i] != 0 && now.saturating_sub(self.button_since[i]) > 8_000_000 {
                 checks.push(Check::warn(
                     Button::ALL[i].name(),
