@@ -43,7 +43,9 @@ $manifest = [ordered]@{
     platforms = [ordered]@{
         'windows-x86_64' = [ordered]@{
             signature = (Get-Content $sig -Raw).Trim()
-            url       = "$($BaseUrl.TrimEnd('/'))/$($setup.Name)"
+            # The installer name contains spaces; an unencoded space makes the
+            # URL unparseable and the updater fails before it downloads anything.
+            url       = "$($BaseUrl.TrimEnd('/'))/$([uri]::EscapeDataString($setup.Name))"
         }
     }
 }

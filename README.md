@@ -10,6 +10,11 @@
   remapping to keys and mouse.
 </p>
 
+<p align="center">
+  <img src="docs/images/overview.jpg" width="880"
+       alt="The control panel: circular stick gimbal, MFD mirror, mode selector and live axis bars">
+</p>
+
 ---
 
 ## Why this exists
