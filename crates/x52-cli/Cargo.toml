@@ -1,0 +1,22 @@
+[package]
+name = "x52-cli"
+description = "Command line control for the X52 Pro service (x52ctl)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "x52ctl"
+path = "src/main.rs"
+
+[[bin]]
+name = "x52probe"
+path = "src/probe.rs"
+
+[dependencies]
+x52-core = { workspace = true }
+serde_json = { workspace = true }
+hidapi = { workspace = true }
