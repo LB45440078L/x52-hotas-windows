@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>X52 Pro Control</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="service-banner" class="banner hidden">
+  <span id="service-banner-text">Service offline</span>
+  <button class="link" id="banner-retry">Retry</button>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">X52</span>
+    <span class="brand-sub">PRO CONTROL</span>
+  </div>
+  <nav id="nav">
+    <button class="nav-btn active" data-page="overview">Overview</button>
+    <button class="nav-btn" data-page="display">Display</button>
+    <button class="nav-btn" data-page="leds">LEDs</button>
+    <button class="nav-btn" data-page="buttons">Buttons</button>
+    <button class="nav-btn" data-page="test">Test</button>
+    <button class="nav-btn" data-page="profiles">Profiles</button>
+    <button class="nav-btn" data-page="telemetry">Telemetry</button>
+    <button class="nav-btn" data-page="settings">Settings</button>
+  </nav>
+  <div class="status-chip" id="device-chip">connecting…</div>
+</header>
+
+<main>
+  <!-- ---------------------------------------------------------------- -->
+  <section class="page active" id="page-overview">
+    <div class="grid two">
+      <div class="card">
+        <h2>Throttle display</h2>
+        <div class="mfd">
+          <div class="mfd-line" id="mfd0">&nbsp;</div>
+          <div class="mfd-line" id="mfd1">&nbsp;</div>
+          <div class="mfd-line" id="mfd2">&nbsp;</div>
+        </div>
+        <div class="row wrap gap">
+          <label class="field">
+            <span>Page</span>
+            <select id="page-select">
+              <option value="clock">clock</option>
+              <option value="stopwatch">stopwatch</option>
+              <option value="status">status</option>
+              <option value="custom">custom</option>
+              <option value="profile">profile</option>
+              <option value="telemetry">telemetry</option>
+            </select>
+          </label>
+          <div class="stopwatch" id="stopwatch-display">00:00.00</div>
+        </div>
+        <p class="hint" id="output-hint"></p>
+      </div>
+
+      <div class="card">
+        <h2>Mode</h2>
+        <div class="row gap">
+          <button class="mode-btn" data-mode="1">M1</button>
+          <button class="mode-btn" data-mode="2">M2</button>
+          <button class="mode-btn" data-mode="3">M3</button>
+        </div>
+        <dl class="kv">
+          <dt>Profile</dt><dd id="ov-profile">–</dd>
+          <dt>Shift</dt><dd id="ov-shift">off</dd>
+          <dt>Transport</dt><dd id="ov-transport">–</dd>
+          <dt>Session agent</dt><dd id="ov-agent">–</dd>
+        </dl>
+        <div class="pressed">
+          <span class="label">Pressed</span>
+          <div id="pressed-list" class="chips"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Axes</h2>
+      <div id="axis-bars" class="axis-bars"></div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="page" id="page-display">
+    <div class="grid two">
+      <div class="card">
+        <h2>Custom text</h2>
+        <label class="field"><span>Line 1</span><input id="text1" maxlength="16" /></label>
+        <label class="field"><span>Line 2</span><input id="text2" maxlength="16" /></label>
+        <label class="field"><span>Line 3</span><input id="text3" maxlength="16" /></label>
+        <div class="row gap">
+          <button class="primary" id="text-apply">Write to MFD</button>
+          <label class="check"><input type="checkbox" id="text-show" checked /> show custom page</label>
+        </div>
+        <p class="hint">16 characters per line, 7-bit ASCII. Lowercase is folded to uppercase by the display.</p>
+      </div>
+
+      <div class="card">
+        <h2>Brightness</h2>
+        <label class="field range">
+          <span>MFD <b id="mfd-bright-val">128</b></span>
+          <input type="range" id="mfd-bright" min="0" max="255" value="128" />
+        </label>
+        <label class="field range">
+          <span>LEDs <b id="led-bright-val">128</b></span>
+          <input type="range" id="led-bright" min="0" max="255" value="128" />
+        </label>
+        <p class="hint">Brightness is stored in the active profile.</p>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <h2>Clock</h2>
+        <label class="check"><input type="checkbox" id="clock-24h" checked /> 24-hour format</label>
+        <label class="field"><span>Clock 2 offset (minutes)</span><input type="number" id="clock-offset2" value="0" /></label>
+        <label class="field"><span>Clock 3 offset (minutes)</span><input type="number" id="clock-offset3" value="0" /></label>
+        <div class="row gap">
+          <button class="primary" id="clock-apply">Apply</button>
+          <button id="clock-now">Sync to system time</button>
+        </div>
+        <p class="hint">The device has no RTC; the service re-programs it every 5 seconds.</p>
+      </div>
+
+      <div class="card">
+        <h2>Stopwatch</h2>
+        <div class="stopwatch big" id="stopwatch-big">00:00.00</div>
+        <div class="row gap">
+          <button class="primary" id="sw-start">Start</button>
+          <button id="sw-stop">Stop</button>
+          <button id="sw-reset">Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="page" id="page-leds">
+    <div class="card">
+      <div class="row between">
+        <h2>LEDs</h2>
+        <label class="check"><input type="checkbox" id="led-persist" /> write changes into the profile</label>
+      </div>
+      <div id="led-grid" class="led-grid"></div>
+      <p class="hint">Click a lamp to cycle off → red → amber → green. Amber is both halves at once.</p>
+    </div>
+    <div class="grid two">
+      <div class="card">
+        <h2>Brightness</h2>
+        <label class="field range">
+          <span>Level <b id="led-level-val">128</b></span>
+          <input type="range" id="led-level" min="0" max="255" value="128" />
+        </label>
+      </div>
+      <div class="card">
+        <h2>Indicators</h2>
+        <div class="row gap">
+          <button id="shift-on">Shift on</button>
+          <button id="shift-off">Shift off</button>
+          <button id="leds-refresh">Re-apply theme</button>
+        </div>
+        <p class="hint">The shift indicator is the MFD arrow; per-mode themes follow the mode selector.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="page" id="page-buttons">
+    <div class="grid sidebar">
+      <div class="card">
+        <div class="row between">
+          <h2>Bindings</h2>
+          <div class="row gap">
+            <button class="mode-btn small" data-mode="1">M1</button>
+            <button class="mode-btn small" data-mode="2">M2</button>
+            <button class="mode-btn small" data-mode="3">M3</button>
+            <label class="check"><input type="checkbox" id="shift-layer" /> shift layer</label>
+          </div>
+        </div>
+        <div id="button-grid" class="button-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Action</h2>
+        <p class="hint" id="selected-button">Select a button</p>
+        <label class="field">
+          <span>Type</span>
+          <select id="action-type">
+            <option value="passthrough">passthrough</option>
+            <option value="none">swallow</option>
+            <option value="key">keyboard key</option>
+            <option value="mouse">mouse button</option>
+            <option value="wheel">mouse wheel</option>
+            <option value="macro">macro</option>
+            <option value="mode">switch mode</option>
+            <option value="mfd_page">MFD page</option>
+            <option value="exec">run command</option>
+            <option value="button">joystick button</option>
+          </select>
+        </label>
+        <label class="field" data-for="key"><span>Key</span><input id="action-key" placeholder="space, ctrl+shift+t" /></label>
+        <label class="field" data-for="mouse"><span>Mouse button</span>
+          <select id="action-mouse"><option>left</option><option>right</option><option>middle</option><option>side</option><option>extra</option></select>
+        </label>
+        <label class="field" data-for="wheel"><span>Delta (+up / -down)</span><input type="number" id="action-wheel" value="1" /></label>
+        <label class="field" data-for="macro"><span>Macro steps (one per line)</span><textarea id="action-macro" rows="4" placeholder="text:hello world&#10;delay:60&#10;enter"></textarea></label>
+        <label class="field" data-for="mode"><span>Mode</span><select id="action-mode"><option>1</option><option>2</option><option>3</option></select></label>
+        <label class="field" data-for="mfd_page"><span>Page</span>
+          <select id="action-page"><option>clock</option><option>stopwatch</option><option>status</option><option>custom</option><option>profile</option><option>telemetry</option></select>
+        </label>
+        <label class="field" data-for="exec"><span>Command</span><input id="action-command" placeholder="notepad.exe" /></label>
+        <label class="field" data-for="button"><span>Target button</span><input type="number" id="action-button" value="0" min="0" max="38" /></label>
+        <div class="row gap">
+          <button class="primary" id="action-apply">Stage binding</button>
+          <button id="action-clear">Clear</button>
+        </div>
+        <hr />
+        <div class="row gap">
+          <button class="primary" id="profile-apply">Apply profile to service</button>
+          <button id="profile-save">Save profile</button>
+        </div>
+        <p class="hint" id="draft-status">No pending changes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="page" id="page-test">
+    <div class="grid two">
+      <div class="card">
+        <h2>Live input</h2>
+        <div id="test-axis-bars" class="axis-bars compact"></div>
+        <div class="row gap top">
+          <div class="hat" id="hat-pad">
+            <span class="hat-dot" id="hat-dot"></span>
+          </div>
+          <div>
+            <div class="label">Ministick</div>
+            <div class="mini-pad" id="mini-pad"><span id="mini-dot"></span></div>
+          </div>
+          <div>
+            <div class="label">Buttons</div>
+            <div id="test-buttons" class="chips small"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Diagnosis</h2>
+        <button class="primary" id="run-diagnostics">Run health check</button>
+        <div id="diag-list" class="diag"></div>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <h2>Drift</h2>
+        <div class="row gap">
+          <button class="primary" id="drift-start">Measure rest position</button>
+          <button id="drift-stop">Stop</button>
+        </div>
+        <p class="hint" id="drift-status">Idle.</p>
+        <table class="table" id="drift-table">
+          <thead><tr><th>Axis</th><th>Rest</th><th>Jitter</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Axis feel</h2>
+        <label class="field"><span>Axis</span><select id="axis-select"></select></label>
+        <label class="field range"><span>Centre trim <b id="axis-center-val">0.00</b></span>
+          <input type="range" id="axis-center" min="-40" max="40" value="0" /></label>
+        <label class="field range"><span>Deadzone <b id="axis-dz-val">0.00</b></span>
+          <input type="range" id="axis-dz" min="0" max="90" value="0" /></label>
+        <label class="field range"><span>Curve <b id="axis-curve-val">1.00</b></span>
+          <input type="range" id="axis-curve" min="10" max="400" value="100" /></label>
+        <label class="check"><input type="checkbox" id="axis-invert" /> invert</label>
+        <button class="primary" id="axis-apply">Apply axis</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="page" id="page-profiles">
+    <div class="grid two">
+      <div class="card">
+        <h2>Profiles</h2>
+        <ul id="profile-list" class="list"></ul>
+        <div class="row gap">
+          <button id="profile-load">Load</button>
+          <button id="profile-delete" class="danger">Delete</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Create / export</h2>
+        <label class="field"><span>Name</span><input id="new-profile-name" placeholder="Elite Dangerous" /></label>
+        <div class="row gap">
+          <button class="primary" id="profile-new">Create from current</button>
+          <button id="profile-export">Export…</button>
+          <button id="profile-import">Import…</button>
+        </div>
+        <input type="file" id="import-file" accept=".json" class="hidden" />
+        <p class="hint">Profiles are plain JSON in the data directory, byte-compatible with the Linux build.</p>
+        <pre class="json" id="profile-json"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="page" id="page-telemetry">
+    <div class="grid two">
+      <div class="card">
+        <h2>Source</h2>
+        <label class="field"><span>Game</span>
+          <select id="telemetry-source">
+            <option value="none">none</option>
+            <option value="warthunder">War Thunder</option>
+          </select>
+        </label>
+        <div class="row gap">
+          <button class="primary" id="telemetry-apply">Apply source</button>
+          <button id="telemetry-probe">Probe now</button>
+        </div>
+        <p class="hint" id="telemetry-status">–</p>
+        <div id="telemetry-values" class="values"></div>
+      </div>
+      <div class="card">
+        <h2>MFD template</h2>
+        <label class="field"><span>Line 1</span><input id="tmpl1" /></label>
+        <label class="field"><span>Line 2</span><input id="tmpl2" /></label>
+        <label class="field"><span>Line 3</span><input id="tmpl3" /></label>
+        <button class="primary" id="telemetry-lines">Save template</button>
+        <p class="hint">Placeholders: <code>{ias:4.0f}</code>, <code>{alt:5.0f}</code>, <code>{mach:.2f}</code>. Missing values render as <code>--</code>.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <h2>LED rules</h2>
+        <button id="rule-add">Add rule</button>
+      </div>
+      <table class="table" id="rule-table">
+        <thead><tr><th>Condition</th><th>LED</th><th>Colour</th><th>On</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="primary" id="rules-save">Save rules</button>
+      <p class="hint">Later rules win. Conditions support numbers, <code>and</code>, <code>or</code>, <code>not</code>, comparisons and arithmetic.</p>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="page" id="page-settings">
+    <div class="grid two">
+      <div class="card">
+        <h2>Startup</h2>
+        <label class="check"><input type="checkbox" id="set-autostart" /> start the panel with Windows</label>
+        <label class="check"><input type="checkbox" id="set-minimized" /> start minimised to the tray</label>
+        <label class="check"><input type="checkbox" id="set-autosave" /> autosave profile changes</label>
+        <label class="check"><input type="checkbox" id="set-virtual-pad" /> virtual pad (hardware mode only)</label>
+        <button class="primary" id="settings-save">Save settings</button>
+      </div>
+
+      <div class="card">
+        <h2>Service</h2>
+        <dl class="kv">
+          <dt>Pipe</dt><dd id="info-pipe">–</dd>
+          <dt>Transport</dt><dd id="info-transport">–</dd>
+          <dt>Data</dt><dd id="info-data">–</dd>
+          <dt>Panel</dt><dd id="info-version">–</dd>
+        </dl>
+        <div class="row gap">
+          <button id="link-test">USB link test</button>
+          <button id="service-reconnect">Reconnect device</button>
+        </div>
+        <pre class="json" id="link-result"></pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <h2>Updates</h2>
+        <button id="check-update">Check for updates</button>
+      </div>
+      <p class="hint" id="update-status">Not checked yet.</p>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

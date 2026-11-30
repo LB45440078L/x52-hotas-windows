@@ -79,10 +79,6 @@ impl<'a> Parser<'a> {
         self.pos >= self.bytes.len()
     }
 
-    fn rest(&self) -> &str {
-        &self.src[self.pos..]
-    }
-
     fn parse_or(&mut self) -> f64 {
         let mut left = self.parse_and();
         loop {

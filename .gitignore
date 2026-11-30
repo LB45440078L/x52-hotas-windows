@@ -20,6 +20,11 @@ bundle/
 # Installer build output
 /installer/out/
 
+# Updater signing key: never commit the private half. The public key lives in
+# tauri.conf.json; BACKUP-KEYS.md explains how to regenerate it.
+/installer/keys/*.key
+!/installer/keys/*.key.pub
+
 # Editor / OS
 .vscode/
 .idea/

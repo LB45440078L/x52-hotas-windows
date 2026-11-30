@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "X52 Pro Control",
+  "version": "0.1.0",
+  "identifier": "org.x52pro.panel",
+  "build": {
+    "frontendDist": "frontend"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "X52 Pro Control",
+        "width": 1200,
+        "height": 820,
+        "minWidth": 940,
+        "minHeight": 620,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "createUpdaterArtifacts": true,
+    "publisher": "X52 Pro contributors",
+    "copyright": "BSD-3-Clause",
+    "category": "Utility",
+    "shortDescription": "Control panel for the Logitech/Saitek X52 Pro HOTAS",
+    "longDescription": "Drives the X52 Pro MFD, LEDs and clock, and manages profiles, modes and button remapping through the X52 Pro service.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "perMachine",
+        "displayLanguageSelector": false,
+        "languages": [
+          "English"
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://updates.example.invalid/x52pro/{{target}}/{{arch}}/{{current_version}}"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIzRDQyMEIyMURFMjE1MjcKUldRbkZlSWRzaURVSTZwQVo4MXlUMzZtcDM4cmJoTDVtb1JXMU9LZnBrZVZxZmNyOXkvcWg4clgK"
+    }
+  }
+}

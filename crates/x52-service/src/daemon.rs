@@ -96,7 +96,6 @@ struct Timers {
     push: u64,
     rules: u64,
     profiles: u64,
-    reconnect: u64,
 }
 
 impl Default for Timers {
@@ -107,7 +106,6 @@ impl Default for Timers {
             push: 0,
             rules: 0,
             profiles: 0,
-            reconnect: 0,
         }
     }
 }
@@ -343,7 +341,6 @@ impl Daemon {
         self.grabbed = false;
         self.last_error = reason;
         self.broadcast_notice("warn", "device disconnected");
-        self.timers.reconnect = self.now_us() + 2_000_000;
     }
 
     /// Reconnect attempts are handled by the reader thread; nothing to do here
