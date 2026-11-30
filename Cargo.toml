@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/x52-core",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "BSD-3-Clause"
+repository = "https://github.com/LB45440078L/x52-hotas-windows"
+authors = ["The x52-hotas-windows contributors"]
+
+[workspace.dependencies]
+x52-core = { path = "crates/x52-core" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+hidapi = "2"
+log = "0.4"
+env_logger = "0.11"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

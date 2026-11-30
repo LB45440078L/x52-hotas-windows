@@ -1,0 +1,32 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+
+# Tauri
+crates/x52-gui/gen/
+crates/x52-gui/target/
+node_modules/
+*.msi
+*.msix
+*.nsis.zip
+*.nsis.zip.sig
+bundle/
+
+# Generated icons / artefacts
+/crates/x52-gui/icons/*.png
+!.gitkeep
+
+# Installer build output
+/installer/out/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local test profiles and logs
+*.local.json
+*.log
