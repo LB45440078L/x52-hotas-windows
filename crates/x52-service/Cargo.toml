@@ -1,0 +1,40 @@
+[package]
+name = "x52-service"
+description = "X52 Pro Windows service: hardware I/O, mode engine and IPC"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "x52-service"
+path = "src/main.rs"
+
+[dependencies]
+x52-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }
+env_logger = { workspace = true }
+hidapi = { workspace = true }
+windows-service = "0.8"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+    "Win32_System_Console",
+    "Win32_System_Services",
+    "Win32_System_Registry",
+] }
+
+[features]
+default = []
+# Raw USB control transfers through WinUSB (hardware mode). Adds no C build
+# dependency: the WinUSB entry points are declared directly.
+winusb = []

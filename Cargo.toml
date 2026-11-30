@@ -2,6 +2,8 @@
 resolver = "2"
 members = [
     "crates/x52-core",
+    "crates/x52-service",
+    "crates/x52-cli",
 ]
 
 [workspace.package]
