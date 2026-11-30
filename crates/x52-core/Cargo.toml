@@ -1,0 +1,23 @@
+[package]
+name = "x52-core"
+description = "X52 Pro protocol, profile model and mode engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+chrono = { workspace = true }
+log = { workspace = true }
+hidapi = { workspace = true }
+
+[features]
+default = []
+# Raw USB control transfers for the vendor channel. Requires WinUSB bound to
+# the device instead of hidusb; see docs/HARDWARE-MODE.md.
+winusb = []
