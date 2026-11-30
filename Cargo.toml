@@ -20,7 +20,6 @@ x52-core = { path = "crates/x52-core" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-thiserror = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 hidapi = "2"
 log = "0.4"

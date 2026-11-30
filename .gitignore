@@ -13,15 +13,14 @@ node_modules/
 *.nsis.zip.sig
 bundle/
 
-# Generated icons / artefacts
-/crates/x52-gui/icons/*.png
-!.gitkeep
+# Icons are tracked on purpose: the Tauri bundle fails without them, so a fresh
+# clone must have them. Regenerate with installer/make-icon.ps1 if needed.
 
 # Installer build output
 /installer/out/
 
 # Updater signing key: never commit the private half. The public key lives in
-# tauri.conf.json; BACKUP-KEYS.md explains how to regenerate it.
+# tauri.conf.json; docs/INSTALL.md explains the build and rotation steps.
 /installer/keys/*.key
 !/installer/keys/*.key.pub
 

@@ -45,7 +45,7 @@ implemented.
 | Session agent (`SendInput`) | Session 0 has no interactive desktop | **verified** |
 | Virtual pad via vJoy | WinUSB removes the device from DirectInput | **verified** |
 | WinUSB bind/rollback scripts | MFD/LED reachability, unattended | **verified** |
-| NSIS installer + hooks | one-click install of all three parts | built, unverified |
+| NSIS installer + hooks | one-click install of all three parts | **verified** (install and uninstall) |
 
 ## Known gaps
 

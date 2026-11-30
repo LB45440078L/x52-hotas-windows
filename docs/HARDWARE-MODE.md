@@ -1,22 +1,11 @@
-# Hardware mode: driving the MFD, LEDs and clock
+# Hardware mode: why the driver has to change
 
-The X52 Pro's display and lights are **not** HID output reports. They are vendor
-control transfers:
+The MFD, the LEDs and the hardware clock are not reachable through HID on
+Windows. This page explains why, and what the project does about it.
 
-```text
-bmRequestType  0x40   Host -> Device, Vendor, Device
-bRequest       0x91
-wValue         data
-wIndex         command
-wLength        0
-```
+## What the device exposes
 
-On Linux `libusb` can issue that against the device node while `usbhid` owns the
-interface, because control transfers on endpoint 0 do not require claiming the
-interface.
-
-**Windows cannot do that from user mode.** Verified on the unit this port was
-developed against (`bcdDevice 2000`, Logitech firmware 8.x):
+Measured on the attached unit (`x52probe caps`):
 
 | Probe | Result |
 | --- | --- |
@@ -26,99 +15,76 @@ developed against (`bcdDevice 2000`, Logitech firmware 8.x):
 | `WriteFile` on the HID handle | fails, Win32 error 1 |
 | `ReadFile` | works, 16 bytes (report ID 0 + 15 bytes) |
 
-The report descriptor declares no output and no feature report, so there is
-nothing for HIDAPI to write to. `x52probe caps` prints this probe on demand.
+The descriptor declares one interface with a single interrupt-IN endpoint. There
+is no output endpoint and no feature report, so **there is nothing valid to
+write**. This is not a bug in any library: `HidD_SetFeature` is being asked to
+send a report type the device never declared.
 
-## The two modes
+## What the device actually accepts
 
-### HIDAPI mode (default)
+A vendor control request on endpoint 0, with no data stage:
 
-- Reads input at the device rate (~47 Hz measured here).
-- Profiles, remapping to keyboard/mouse, macros, diagnostics, telemetry, the
-  MFD *model* in the panel — all work.
-- **LEDs, MFD and the hardware clock cannot be driven.** They stay dark.
-- The physical stick stays visible to DirectInput, so games see it natively.
+```
+bmRequestType = 0x40   (host to device, vendor, recipient device)
+bRequest      = 0x91
+wIndex        = command
+wValue        = argument
+```
 
-This is the default because it is the only mode that keeps the joystick working
-in games with no driver installation.
+Every MFD, LED and clock operation is one of these. Confirmed against
+[gx52's protocol notes](https://github.com/leinardi/gx52/blob/main/docs/protocol.md)
+and exercised on this unit.
 
-### Hardware mode (WinUSB)
+## Why WinUSB is the only route
 
-WinUSB is a Microsoft-supplied driver that *can* issue control transfers from
-user mode. Binding it to the device replaces `hidusb`, which has two
-consequences:
+A control transfer goes through whichever driver owns the device. With `hidusb`
+bound, that stack only exposes the HID report API. `winusb.sys` exposes
+`WinUsb_ControlTransfer`, which is exactly the primitive needed.
 
-1. The vendor channel becomes reachable, so LEDs, MFD and clock work.
-2. **The device disappears from DirectInput.** Games stop seeing a joystick
-   unless a virtual pad is provided.
+The alternatives were checked and are not alternatives:
 
-That second point is why hardware mode is not the default and is not silently
-applied. It needs a virtual pad (ViGEmBus) to keep games working.
+- **WinRT `Windows.Devices.Usb`** requires the device to be bound to WinUSB too.
+- **libusb / libusbK** are winusb.sys or a replacement with the same consequence.
+- **Sending it as a HID feature report** cannot work: no such report exists.
+- **A filter driver** would need kernel signing for a problem that user mode can already solve.
 
-## Enabling hardware mode
+So the device is rebound to WinUSB, and that is what the installer does.
 
-1. Bind WinUSB to `USB\VID_06A3&PID_0762`. The pre-signed packages from the
-   libusb project (Zadig) install without disabling driver signature
-   enforcement; a hand-rolled INF cannot, because a driver package must carry a
-   Microsoft-signed catalog.
-2. Set the panel's **Settings → virtual pad** option once a pad provider exists.
-3. Start the service with the `winusb` feature built in and the device bound:
+## The cost, and how it is paid
 
-   ```powershell
-   cargo build -p x52-service --features winusb --release
-   ```
+Binding WinUSB removes the device from DirectInput. Games stop seeing a
+joystick. The service therefore publishes a virtual pad through **vJoy**, which
+offers 128 buttons, 8 axes and 4 hats — enough for all 39 buttons, 7 axes, the
+hat and the ministick.
 
-To roll back, use Device Manager → *Update driver* → *Search automatically*, or
-Zadig's *Replace Driver* with the HID driver.
+ViGEmBus was rejected: it emulates an Xbox 360 pad, roughly 15 buttons and 6
+axes, which would discard 24 of this stick's buttons.
 
-## Status in this build
+This is why installation order matters: the service is installed and started
+*before* the driver is bound, and uninstalling rebinds the stock HID driver.
+
+## Status
 
 | Piece | State |
 | --- | --- |
-| Transport trait and mode plumbing | done |
 | HIDAPI backend (input) | done, verified on hardware |
-| WinUSB backend (control transfers + interrupt reads) | done, **not yet exercised** (needs the driver swap) |
-| Binding detection (`x52probe caps`, service auto-select) | done, verified on hardware |
-| Elevated installer (`installer/enable-hardware-mode.ps1`) | done, packages signature-checked |
-| Virtual pad (vJoy client) | **not implemented** — vJoy is installed and verified; protocol captured below |
-| Panel/CLI reporting of the limitation | done |
+| WinUSB backend (control transfers + interrupt reads) | done, **verified on hardware** |
+| Binding detection (`x52probe caps`, service auto-select) | done, verified |
+| Driver package + unattended bind (`installer/install-driver.ps1`) | done, verified both directions |
+| Driver rollback on uninstall | done, verified (device returns to `HidUsb`) |
+| Virtual pad (vJoy) | done, verified by driver read-back |
+| Service running in Session 0 | done, verified (WinUSB + pad reachable) |
 
-### vJoy protocol (verified from the upstream headers)
+## If something goes wrong
 
-Fetched from `jshafer817/vJoy` (`inc/public.h`, `SDK/inc/vjoyinterface.h`), not
-guessed:
+Return the device to the stock driver at any time:
 
-- Device interface: `GUID_DEVINTERFACE_VJOY = {781EF630-72B2-11D2-B852-00C04FAD5101}`
-- Open the interface path with `CreateFile`, then write a position with
-  `DeviceIoControl(handle, 100, &position, sizeof(position), NULL, 0, &bytes, NULL)`
-- `JOYSTICK_POSITION` starts with `BYTE bDevice` (1-based device index) followed
-  by 18 `LONG` axis slots (`wAxisX`, `wAxisY`, `wAxisZ`, `wAxisXRot`,
-  `wAxisYRot`, `wAxisZRot`, `wSlider`, `wDial`, `wWheel`, `wThrottle`,
-  `wRudder`, `wAileron`, plus virtual axes), then `LONG lButtons` (button 1 =
-  0x00000001) and four `DWORD` hat fields.
-- `JOYSTICK_POSITION_V2` appends buttons 33–128, which is what makes a 39 button
-  device possible.
+```powershell
+.\installer\install-driver.ps1 -Rollback
+```
 
-The struct is **not** packed: on x64 `bDevice` is followed by 3 padding bytes
-before the first `LONG`. Getting that wrong shifts every axis by one byte, which
-is the classic symptom of "vJoy moves but the axes are garbage".
-### Why the pad is a blocker, not a follow-up
+That deletes the WinUSB package rather than just the device node — a staged
+driver outranks the generic one, so removing the node alone reinstalls WinUSB.
 
-Binding WinUSB removes the device from DirectInput, so games stop seeing a
-joystick. Re-publishing one needs a driver with enough capacity for this device:
-39 buttons, 7 axes, hat and ministick.
-
-- **ViGEmBus** (signed, archived 2023) emulates an Xbox 360 pad: ~15 buttons and
-  6 axes. Mapping 39 buttons onto it discards 24 of them, which is unusable for a
-  HOTAS.
-- **vJoy** (signed) exposes 128 buttons, 8 axes and 4 hats — enough for full
-  fidelity. Its client protocol is the remaining implementation work.
-
-So the swap is only safe once the vJoy client exists and has been tested against
-an installed driver. Do the two together, not sequentially.
-
-Every layer that touches hardware is behind the `Transport` trait, and the panel
-and CLI both report `output_available: false` with this explanation rather than
-pretending a write succeeded. The unit tests assert the exact `(command, value)`
-stream against a recording transport, so the protocol side is ready for a WinUSB
-backend that only has to move bytes.
+With the device back on `hidusb` the joystick works in games again, and the MFD
+and LEDs go dark. Nothing is left in a broken state.
