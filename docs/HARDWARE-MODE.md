@@ -80,9 +80,28 @@ Zadig's *Replace Driver* with the HID driver.
 | WinUSB backend (control transfers + interrupt reads) | done, **not yet exercised** (needs the driver swap) |
 | Binding detection (`x52probe caps`, service auto-select) | done, verified on hardware |
 | Elevated installer (`installer/enable-hardware-mode.ps1`) | done, packages signature-checked |
-| Virtual pad (ViGEmBus client) | **not implemented** |
+| Virtual pad (vJoy client) | **not implemented** — vJoy is installed and verified; protocol captured below |
 | Panel/CLI reporting of the limitation | done |
 
+### vJoy protocol (verified from the upstream headers)
+
+Fetched from `jshafer817/vJoy` (`inc/public.h`, `SDK/inc/vjoyinterface.h`), not
+guessed:
+
+- Device interface: `GUID_DEVINTERFACE_VJOY = {781EF630-72B2-11D2-B852-00C04FAD5101}`
+- Open the interface path with `CreateFile`, then write a position with
+  `DeviceIoControl(handle, 100, &position, sizeof(position), NULL, 0, &bytes, NULL)`
+- `JOYSTICK_POSITION` starts with `BYTE bDevice` (1-based device index) followed
+  by 18 `LONG` axis slots (`wAxisX`, `wAxisY`, `wAxisZ`, `wAxisXRot`,
+  `wAxisYRot`, `wAxisZRot`, `wSlider`, `wDial`, `wWheel`, `wThrottle`,
+  `wRudder`, `wAileron`, plus virtual axes), then `LONG lButtons` (button 1 =
+  0x00000001) and four `DWORD` hat fields.
+- `JOYSTICK_POSITION_V2` appends buttons 33–128, which is what makes a 39 button
+  device possible.
+
+The struct is **not** packed: on x64 `bDevice` is followed by 3 padding bytes
+before the first `LONG`. Getting that wrong shifts every axis by one byte, which
+is the classic symptom of "vJoy moves but the axes are garbage".
 ### Why the pad is a blocker, not a follow-up
 
 Binding WinUSB removes the device from DirectInput, so games stop seeing a

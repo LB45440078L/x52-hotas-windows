@@ -24,8 +24,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Vid = '06A3'
-$Pid = '0762'
+# NOTE: $PID is a read-only automatic variable in PowerShell (the process id),
+# so the USB ids must not use that name.
+$VendorId = '06A3'
+$ProductId = '0762'
 $ServiceName = 'x52pro-service'
 
 function Assert-Admin {
@@ -125,7 +127,7 @@ Test-Signed $zadig
 Write-Host ''
 Write-Host 'In Zadig:' -ForegroundColor Yellow
 Write-Host '  1. Options -> List All Devices'
-Write-Host "  2. Select 'X52 Professional H.O.T.A.S. ($Vid`:$Pid)'"
+Write-Host "  2. Select 'X52 Professional H.O.T.A.S. ($VendorId`:$ProductId)'"
 Write-Host '  3. Choose "WinUSB" and press "Replace Driver"'
 Write-Host '  4. Close Zadig'
 Write-Host ''
