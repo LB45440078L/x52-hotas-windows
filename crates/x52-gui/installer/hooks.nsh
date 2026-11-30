@@ -43,14 +43,21 @@
 
   ; ---- vJoy -----------------------------------------------------------------
   ; Bundled unmodified from the vJoy project (MIT, see THIRD-PARTY-NOTICES.md).
-  ; Skipped when a vJoy driver is already present: never overwrite a working
-  ; installation the user may have configured.
-  ${IfNot} ${FileExists} "$WINDIR\System32\drivers\vjoy.sys"
+  ;
+  ; Detection uses the service key, not the driver file: this installer is 32-bit,
+  ; so "$WINDIR\System32" is redirected to SysWOW64, where vjoy.sys does not
+  ; exist. A file check therefore reports "not installed" on machines that have
+  ; vJoy, re-runs the vendor setup, and that setup hangs waiting on a dialog when
+  ; vJoy is already present - which wedges the whole install.
+  ReadRegStr $4 HKLM "SYSTEM\CurrentControlSet\Services\vjoy" "ImagePath"
+
+  ${If} $4 == ""
     ${If} ${FileExists} "$3\vjoy-2.2.2.0-setup.exe"
       DetailPrint "Installing vJoy (virtual joystick, MIT licence)..."
       ExecWait '"$3\vjoy-2.2.2.0-setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' $0
       DetailPrint "vJoy installer returned $0"
       Sleep 5000
+      ReadRegStr $4 HKLM "SYSTEM\CurrentControlSet\Services\vjoy" "ImagePath"
     ${Else}
       DetailPrint "Bundled vJoy installer missing from $3"
     ${EndIf}
@@ -59,7 +66,7 @@
   ${EndIf}
 
   ; ---- WinUSB binding, only with a pad in place -----------------------------
-  ${IfNot} ${FileExists} "$WINDIR\System32\drivers\vjoy.sys"
+  ${If} $4 == ""
     MessageBox MB_ICONEXCLAMATION|MB_OK \
       "vJoy could not be installed, so the X52 Pro was left on the standard HID driver.$\r$\n$\r$\nThe joystick keeps working in games, but the MFD and LEDs stay off.$\r$\n$\r$\nThe vJoy installer is in the app folder under vendor\. Install it, then run driver\install-driver.ps1 to switch the display on."
   ${Else}
