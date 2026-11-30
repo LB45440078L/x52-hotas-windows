@@ -28,7 +28,7 @@
     "targets": [
       "nsis"
     ],
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "publisher": "X52 Pro contributors",
     "copyright": "BSD-3-Clause",
     "category": "Utility",
@@ -40,10 +40,18 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../../target/release/x52-service.exe": "x52-service.exe",
+      "../../installer/driver/x52pro-winusb.inf": "driver/x52pro-winusb.inf",
+      "../../installer/driver/x52pro-winusb.cat": "driver/x52pro-winusb.cat",
+      "../../installer/driver/x52pro.cer": "driver/x52pro.cer",
+      "../../installer/install-driver.ps1": "driver/install-driver.ps1"
+    },
     "windows": {
       "nsis": {
         "installMode": "perMachine",
         "displayLanguageSelector": false,
+        "installerHooks": "installer/hooks.nsh",
         "languages": [
           "English"
         ]

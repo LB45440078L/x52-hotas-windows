@@ -149,6 +149,60 @@ fn spawn_stream(app: tauri::AppHandle) {
 // App
 // ---------------------------------------------------------------------------
 
+/// Locates the service binary that ships beside the panel.
+fn service_exe() -> Result<std::path::PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("cannot resolve the panel path: {e}"))?;
+    let dir = exe.parent().ok_or("the panel has no parent directory")?;
+    let candidate = dir.join("x52-service.exe");
+    if candidate.exists() {
+        return Ok(candidate);
+    }
+    Err(format!("x52-service.exe is not next to the panel ({}). Reinstall the app.", dir.display()))
+}
+
+/// Installs, starts, stops or removes the Windows service.
+///
+/// Service control needs administrator rights, and the panel deliberately does
+/// not run elevated, so the work is handed to an elevated child via `runas`.
+/// Windows shows its own consent prompt; nothing here tries to bypass it.
+#[tauri::command]
+async fn service_manage(action: String, elevate: Option<bool>) -> Result<String, String> {
+    let verb = match action.as_str() {
+        "install" | "start" | "stop" | "uninstall" => action.clone(),
+        other => return Err(format!("unsupported service action: {other}")),
+    };
+    let exe = service_exe()?;
+
+    if elevate.unwrap_or(true) {
+        let script = format!(
+            "$p = Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -Wait -PassThru; exit $p.ExitCode",
+            exe.display(),
+            verb
+        );
+        let status = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+            .status()
+            .map_err(|e| format!("cannot start the elevated helper: {e}"))?;
+        return if status.success() {
+            Ok(format!("{verb}: ok"))
+        } else {
+            Err(format!("{verb} did not complete ({}). If the consent prompt was dismissed, nothing changed.", status))
+        };
+    }
+
+    let out = std::process::Command::new(&exe)
+        .arg(&verb)
+        .output()
+        .map_err(|e| format!("cannot run the service binary: {e}"))?;
+    if out.status.success() {
+        Ok(format!("{verb}: ok"))
+    } else {
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        Err(if stderr.is_empty() { stdout } else { stderr })
+    }
+}
+
 fn main() {
     let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
         .format_timestamp_millis()
@@ -159,6 +213,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             service_call,
             service_state,
+            service_manage,
             app_info,
             check_update,
             install_update,

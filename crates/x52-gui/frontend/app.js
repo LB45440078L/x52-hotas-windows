@@ -855,6 +855,31 @@ async function boot() {
   await refreshProfiles();
 }
 
+// ----------------------------------------------------------- windows service
+// The panel never runs elevated. Each action hands the work to the service
+// binary through an elevated child, so Windows shows its own consent prompt.
+
+async function serviceAction(action) {
+  const out = $("svc-result");
+  if (out) out.textContent = action + "…";
+  try {
+    const msg = await invoke("service_manage", { action });
+    if (out) out.textContent = msg;
+  } catch (e) {
+    if (out) out.textContent = String(e);
+  }
+}
+
+for (const [id, action] of [
+  ["svc-install", "install"],
+  ["svc-start", "start"],
+  ["svc-stop", "stop"],
+  ["svc-remove", "uninstall"],
+]) {
+  const el = $(id);
+  if (el) el.addEventListener("click", () => serviceAction(action));
+}
+
 function wireEvents() {
   listen("state", (event) => applyState(event.payload));
   listen("input", (event) => applyInput(event.payload));

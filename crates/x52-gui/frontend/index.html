@@ -420,8 +420,25 @@
       </div>
       <p class="hint" id="update-status">Not checked yet.</p>
     </div>
+    <div class="card">
+      <h2>Windows service</h2>
+      <p class="hint">
+        The service owns the hardware and starts with Windows, so the panel only
+        has to be open when you want to change something. Installing or removing
+        it asks for administrator approval.
+      </p>
+      <dl class="kv">
+        <dt>State</dt><dd id="svc-state">–</dd>
+      </dl>
+      <div class="row gap wrap">
+        <button class="primary" id="svc-install">Install &amp; start</button>
+        <button id="svc-start">Start</button>
+        <button id="svc-stop">Stop</button>
+        <button class="danger" id="svc-remove">Remove</button>
+      </div>
+      <p class="hint" id="svc-result"></p>
+    </div>
   </section>
-</main>
 
 <div id="toast" class="toast hidden"></div>
 <script src="app.js"></script>
