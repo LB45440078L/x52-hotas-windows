@@ -78,17 +78,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npx --yes @tauri-apps/cli@2 build
 
-      # latest.json is not produced by Tauri. The asset URL uses the
-      # releases/latest/download form so the installer URL stays valid when a
-      # newer release replaces this one.
-      - name: Generate updater manifest
-        shell: pwsh
-        run: |
-          ./installer/make-latest-json.ps1 `
-            -BaseUrl "https://github.com/${{ github.repository }}/releases/latest/download" `
-            -Notes "X52 Pro Control ${{ github.ref_name }}"
-
-      - name: Publish release
+      # The installer goes up first: the manifest has to reference the URL GitHub
+      # actually assigns, and GitHub rewrites spaces in asset names to dots, so a
+      # URL guessed from the local filename 404s and breaks the updater.
+      - name: Publish installer
         uses: softprops/action-gh-release@v2
         with:
           name: X52 Pro Control ${{ github.ref_name }}
@@ -99,7 +92,6 @@ jobs:
           files: |
             target/release/bundle/nsis/*-setup.exe
             target/release/bundle/nsis/*-setup.exe.sig
-            target/release/bundle/nsis/latest.json
           body: |
             Windows 11 x64. Run the setup exe; it installs the panel, the service,
             vJoy (MIT, bundled unmodified) and the WinUSB binding in one step.
@@ -108,3 +100,20 @@ jobs:
             refuses anything that does not match, and so should you.
 
             Exported profiles and settings live in `%APPDATA%\X52 Pro Control`.
+
+      - name: Generate updater manifest from the published asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $url = gh api "repos/${{ github.repository }}/releases/tags/${{ github.ref_name }}" `
+                   --jq '.assets[] | select(.name | endswith("-setup.exe")) | .browser_download_url'
+          if (-not $url) { throw 'no installer asset found on the release' }
+          Write-Host "installer url: $url"
+          ./installer/make-latest-json.ps1 -AssetUrl $url -Notes "X52 Pro Control ${{ github.ref_name }}"
+
+      - name: Attach manifest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload ${{ github.ref_name }} target/release/bundle/nsis/latest.json --clobber

@@ -12,10 +12,18 @@
 # installer and .sig to be published at -BaseUrl with their current file names.
 
 param(
-    [Parameter(Mandatory = $true)][string]$BaseUrl,
+    [string]$BaseUrl,
+    # The published URL, when it is already known. GitHub rewrites spaces in asset
+    # names to dots, so a URL guessed from the local filename can 404 even though
+    # the release is correct - CI passes the real URL from the API instead.
+    [string]$AssetUrl,
     [string]$BundleDir,
     [string]$Notes = 'Bug fixes and improvements.'
 )
+
+if (-not $AssetUrl -and -not $BaseUrl) {
+    throw 'pass -AssetUrl (a full URL) or -BaseUrl (a directory URL)'
+}
 
 $ErrorActionPreference = 'Stop'
 
@@ -43,9 +51,10 @@ $manifest = [ordered]@{
     platforms = [ordered]@{
         'windows-x86_64' = [ordered]@{
             signature = (Get-Content $sig -Raw).Trim()
-            # The installer name contains spaces; an unencoded space makes the
-            # URL unparseable and the updater fails before it downloads anything.
-            url       = "$($BaseUrl.TrimEnd('/'))/$([uri]::EscapeDataString($setup.Name))"
+            # The installer name contains spaces. An unencoded space makes the URL
+            # unparseable, and GitHub rewrites spaces to dots on upload anyway, so
+            # an escaped local filename still 404s. Prefer -AssetUrl in CI.
+            url       = $(if ($AssetUrl) { $AssetUrl } else { "$($BaseUrl.TrimEnd('/'))/$([uri]::EscapeDataString($setup.Name))" })
         }
     }
 }
