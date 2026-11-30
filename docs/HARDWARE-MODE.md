@@ -77,9 +77,26 @@ Zadig's *Replace Driver* with the HID driver.
 | --- | --- |
 | Transport trait and mode plumbing | done |
 | HIDAPI backend (input) | done, verified on hardware |
-| WinUSB backend (control transfers + interrupt reads) | not implemented |
-| Virtual pad (ViGEmBus) | not implemented |
+| WinUSB backend (control transfers + interrupt reads) | done, **not yet exercised** (needs the driver swap) |
+| Binding detection (`x52probe caps`, service auto-select) | done, verified on hardware |
+| Elevated installer (`installer/enable-hardware-mode.ps1`) | done, packages signature-checked |
+| Virtual pad (ViGEmBus client) | **not implemented** |
 | Panel/CLI reporting of the limitation | done |
+
+### Why the pad is a blocker, not a follow-up
+
+Binding WinUSB removes the device from DirectInput, so games stop seeing a
+joystick. Re-publishing one needs a driver with enough capacity for this device:
+39 buttons, 7 axes, hat and ministick.
+
+- **ViGEmBus** (signed, archived 2023) emulates an Xbox 360 pad: ~15 buttons and
+  6 axes. Mapping 39 buttons onto it discards 24 of them, which is unusable for a
+  HOTAS.
+- **vJoy** (signed) exposes 128 buttons, 8 axes and 4 hats — enough for full
+  fidelity. Its client protocol is the remaining implementation work.
+
+So the swap is only safe once the vJoy client exists and has been tested against
+an installed driver. Do the two together, not sequentially.
 
 Every layer that touches hardware is behind the `Transport` trait, and the panel
 and CLI both report `output_available: false` with this explanation rather than

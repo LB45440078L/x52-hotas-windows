@@ -22,6 +22,9 @@ pub mod settings;
 pub mod telemetry;
 pub mod transport;
 
+#[cfg(windows)]
+pub mod winusb;
+
 pub use clock::Clock;
 pub use engine::{Engine, OutputSink};
 pub use input::{parse_report, InputState};

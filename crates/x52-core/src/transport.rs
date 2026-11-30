@@ -160,6 +160,39 @@ impl Transport for HidTransport {
     }
 }
 
+/// WinUSB backend: the device is bound to `winusb.sys`, so the vendor control
+/// channel and interrupt reads both work.
+#[cfg(windows)]
+pub struct WinUsbTransport {
+    device: std::sync::Arc<crate::winusb::WinUsbDevice>,
+}
+
+#[cfg(windows)]
+impl WinUsbTransport {
+    pub fn new(device: std::sync::Arc<crate::winusb::WinUsbDevice>) -> Self {
+        Self { device }
+    }
+}
+
+#[cfg(windows)]
+impl Transport for WinUsbTransport {
+    fn send(&mut self, command: u16, value: u16) -> Result<(), DeviceError> {
+        self.device.control(command, value).map_err(|_| DeviceError::Io)
+    }
+
+    fn is_open(&self) -> bool {
+        true
+    }
+
+    fn describe(&self) -> String {
+        format!("winusb ({})", self.device.path)
+    }
+
+    fn supports_output(&self) -> bool {
+        true
+    }
+}
+
 /// Records every transfer so tests can assert the exact byte stream.
 #[derive(Default)]
 pub struct RecordingTransport {

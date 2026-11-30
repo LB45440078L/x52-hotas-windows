@@ -296,13 +296,39 @@ impl Daemon {
     // Device lifecycle
     // -----------------------------------------------------------------------
 
-    fn on_connected(&mut self, info: DeviceInfo) {
+    fn on_connected(&mut self, info: DeviceInfo, winusb: Option<Arc<x52_core::winusb::WinUsbDevice>>) {
         log::info!("device connected: {} {}", info.manufacturer, info.product);
         self.connected = true;
         self.last_error.clear();
+
+        let (transport, output, note) = match winusb {
+            Some(handle) => {
+                self.transport =
+                    Some(Box::new(x52_core::transport::WinUsbTransport::new(handle)));
+                (
+                    "winusb",
+                    true,
+                    "Vendor channel active: MFD, LEDs and clock are driven directly.".to_string(),
+                )
+            }
+            None => {
+                self.transport = None;
+                (
+                    "hidapi",
+                    false,
+                    "The retail firmware exposes only an input report, so HIDAPI can \
+                     read the stick but cannot reach the LED/MFD control channel. \
+                     See docs/HARDWARE-MODE.md."
+                        .to_string(),
+                )
+            }
+        };
+        self.output_available = output;
+        // WinUSB owns the device exclusively; HIDAPI mode never grabs.
+        self.grabbed = output;
         self.device = DeviceState {
-            transport: "hidapi".to_string(),
-            output_available: false,
+            transport: transport.to_string(),
+            output_available: output,
             vendor_id: format!("{:04x}", x52_core::protocol::VENDOR_ID),
             product_id: format!("{:04x}", x52_core::protocol::PRODUCT_ID),
             product: if info.product.is_empty() {
@@ -313,10 +339,7 @@ impl Daemon {
             manufacturer: info.manufacturer,
             serial: info.serial,
             path: info.path,
-            note: "The retail firmware exposes only an input report, so HIDAPI can \
-                   read the stick but cannot reach the LED/MFD control channel. \
-                   See docs/HARDWARE-MODE.md."
-                .to_string(),
+            note,
         };
         // Without a control channel, model state still has to start clean.
         self.mfd.mark_all_dirty();
@@ -1326,7 +1349,7 @@ impl Daemon {
     fn drain_device(&mut self) {
         loop {
             match self.device_rx.try_recv() {
-                Ok(DeviceMsg::Connected(info)) => self.on_connected(info),
+                Ok(DeviceMsg::Connected(info, winusb)) => self.on_connected(info, winusb),
                 Ok(DeviceMsg::Disconnected(reason)) => self.on_disconnected(reason),
                 Ok(DeviceMsg::Report(state)) => {
                     let now = self.now_us();

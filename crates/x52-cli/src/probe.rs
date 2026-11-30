@@ -134,6 +134,24 @@ fn caps() -> i32 {
             "unavailable (HIDAPI mode)"
         }
     );
+
+    // Which driver is bound decides whether the vendor channel is reachable at
+    // all, so report it explicitly instead of inferring from the write errors.
+    match x52_core::winusb::enumerate_usb_devices(VENDOR_ID, PRODUCT_ID) {
+        devices if devices.is_empty() => println!("usb device nodes : none"),
+        devices => {
+            println!("usb device nodes : {}", devices.len());
+            for d in &devices {
+                println!("  {}", d.path);
+            }
+        }
+    }
+    match x52_core::winusb::is_winusb_bound(VENDOR_ID, PRODUCT_ID) {
+        Ok(true) => println!("driver binding   : WinUSB (vendor channel reachable)"),
+        Ok(false) => println!("driver binding   : hidusb (vendor channel unreachable)"),
+        Err(e) => println!("driver binding   : {e}"),
+    }
+
     if !wrote_anything {
         println!(
             "The retail X52 Pro descriptor declares only a 16 byte input report\n\
