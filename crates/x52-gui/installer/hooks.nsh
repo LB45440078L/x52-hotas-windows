@@ -9,6 +9,10 @@
 ; bound, because binding WinUSB takes the device out of DirectInput and the
 ; service's virtual pad is what replaces it. Doing it the other way round leaves
 ; a window where games see no joystick at all.
+;
+; ExecWait is core NSIS on purpose: Tauri's template only adds the
+; nsis_tauri_utils plugin, so nsExec::nsExec does not exist there and calling it
+; aborts the whole bundle at link time ("Plugin function not found").
 
 !macro NSIS_HOOK_POSTINSTALL
   ; Resources may land beside the app or under a resources\ directory depending
@@ -26,28 +30,29 @@
   ${EndIf}
 
   DetailPrint "Registering the X52 Pro service..."
-  nsExec::nsExec "$1\x52-service.exe" "install"
-  Pop $0
+  ExecWait '"$1\x52-service.exe" install' $0
   DetailPrint "Service install returned $0"
 
-  nsExec::nsExec "$1\x52-service.exe" "start"
-  Pop $0
+  ExecWait '"$1\x52-service.exe" start' $0
   DetailPrint "Service start returned $0"
 
   ${If} ${FileExists} "$2\install-driver.ps1"
     DetailPrint "Binding the X52 Pro to WinUSB (this enables the MFD and LEDs)..."
-    nsExec::nsExec "powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File $\"$2\install-driver.ps1$\""
-    Pop $0
+    ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$2\install-driver.ps1"' $0
     DetailPrint "Driver binding returned $0"
   ${Else}
     DetailPrint "Driver package not found - the MFD and LEDs stay dark until it is installed."
   ${EndIf}
 
-  ; The service needs a moment before the panel's first connection succeeds.
+  ; Give the service a moment before the panel's first connection attempt.
   Sleep 1500
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  FileOpen $9 "$TEMP\x52-hooks.log" a
+  FileWrite $9 "preuninstall: start, INSTDIR=$INSTDIR$\r$\n"
+  FileClose $9
+
   StrCpy $1 "$INSTDIR"
   ${IfNot} ${FileExists} "$1\x52-service.exe"
     ${If} ${FileExists} "$INSTDIR\resources\x52-service.exe"
@@ -56,10 +61,28 @@
   ${EndIf}
 
   DetailPrint "Stopping the X52 Pro service..."
-  nsExec::nsExec "$1\x52-service.exe" "stop"
-  Pop $0
-  nsExec::nsExec "$1\x52-service.exe" "uninstall"
-  Pop $0
+  ExecWait '"$1\x52-service.exe" stop' $0
+  FileOpen $9 "$TEMP\x52-hooks.log" a
+  FileWrite $9 "preuninstall: stop returned $0$\r$\n"
+  FileClose $9
+
+  ; A running service holds its own binary open, and NSIS deletes files only
+  ; after this hook returns - so the delete silently fails and the uninstall
+  ; leaves a dead service behind. Give it time to stop, then force the process.
+  Sleep 2500
+  ExecWait '"$SYSDIR\taskkill.exe" /F /IM x52-service.exe' $0
+  Sleep 1000
+
+  ExecWait '"$1\x52-service.exe" uninstall' $0
+  FileOpen $9 "$TEMP\x52-hooks.log" a
+  FileWrite $9 "preuninstall: uninstall returned $0$\r$\n"
+  FileClose $9
+
+  ; Belt and braces: if the service record survived, remove it directly.
+  ExecWait '"$SYSDIR\sc.exe" delete x52pro-service' $0
+  FileOpen $9 "$TEMP\x52-hooks.log" a
+  FileWrite $9 "preuninstall: sc delete returned $0$\r$\n"
+  FileClose $9
 
   ; Put the device back on the stock HID driver so uninstalling leaves the
   ; joystick usable in games, exactly as it was before installing.
@@ -69,7 +92,20 @@
   ${EndIf}
   ${If} ${FileExists} "$2\install-driver.ps1"
     DetailPrint "Returning the device to the stock HID driver..."
-    nsExec::nsExec "powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File $\"$2\install-driver.ps1$\" -Rollback"
-    Pop $0
+    ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$2\install-driver.ps1" -Rollback' $0
+    FileOpen $9 "$TEMP\x52-hooks.log" a
+    FileWrite $9 "preuninstall: rollback returned $0$\r$\n"
+    FileClose $9
+
+    ; If the script failed, do the minimum by hand so uninstalling can never
+    ; leave the joystick bound to WinUSB with no service publishing a pad.
+    ${If} $0 != 0
+      ExecWait '"$SYSDIR\pnputil.exe" /delete-driver x52pro-winusb.inf /uninstall /force' $0
+      ExecWait '"$SYSDIR\pnputil.exe" /scan-devices' $0
+    ${EndIf}
+  ${Else}
+    FileOpen $9 "$TEMP\x52-hooks.log" a
+    FileWrite $9 "preuninstall: driver package missing, device may stay on WinUSB$\r$\n"
+    FileClose $9
   ${EndIf}
 !macroend

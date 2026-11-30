@@ -24,6 +24,11 @@ $ProductId = '0762'
 $HardwareId = "USB\VID_$VendorId&PID_$ProductId"
 
 $Dir = Join-Path $PSScriptRoot 'driver'
+# The installer places this script *inside* the driver folder, while the repo has
+# it one level up. Accept both, or the packaged layout looks for driver\driver.
+if (-not (Test-Path (Join-Path $Dir 'x52pro-winusb.inf'))) {
+    $Dir = $PSScriptRoot
+}
 $inf = Join-Path $Dir 'x52pro-winusb.inf'
 $cer = Join-Path $Dir 'x52pro.cer'
 
