@@ -223,6 +223,28 @@ function applyInput(f) {
     });
   }
 
+  // Circular gimbal. Raw axis values follow the DirectInput convention: 0 is
+  // left/top and the maximum is right/bottom, which is already screen space.
+  const gdot = $("gimbal-dot");
+  if (gdot) {
+    const gx = 100 + ((f.a[0] || 0) / 1023 - 0.5) * 148;
+    const gy = 100 + ((f.a[1] || 0) / 1023 - 0.5) * 148;
+    gdot.setAttribute("cx", gx.toFixed(1));
+    gdot.setAttribute("cy", gy.toFixed(1));
+  }
+  const gtw = $("gimbal-twist");
+  if (gtw) {
+    const deg = -90 + ((f.a[2] || 0) / 1023 - 0.5) * 180;
+    gtw.setAttribute("transform", `rotate(${deg.toFixed(1)} 100 100)`);
+  }
+  const metric = (id, v) => {
+    const el = $(id);
+    if (el) el.textContent = Math.round(v * 100) + "%";
+  };
+  metric("gimbal-x", (f.a[0] || 0) / 1023);
+  metric("gimbal-y", (f.a[1] || 0) / 1023);
+  metric("gimbal-t", (f.a[2] || 0) / 1023);
+
   const angle = (f.h || 0) === 0 ? null : (f.h - 1) * 45;
   const dot = $("hat-dot");
   if (angle === null) {
