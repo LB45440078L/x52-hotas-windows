@@ -18,6 +18,11 @@ const BUTTON_NAMES = [
   "reset", "page-up", "page-down", "up", "down", "mfd-select",
 ];
 
+// The mode dial and the shift switch are selectors, not momentary buttons: their
+// bits stay set for as long as that position is selected, so listing them as
+// "pressed" would show something that never appears to be released.
+const isSelector = (i) => /^(mode-|shift$)/.test(BUTTON_NAMES[i] || "");
+
 let state = null;
 let frame = null;
 let settings = null;
@@ -59,6 +64,8 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
     if (btn.dataset.page === "buttons") loadProfileDraft();
     if (btn.dataset.page === "profiles") refreshProfiles();
     if (btn.dataset.page === "telemetry") loadTelemetry();
+    // The diagnosis card is empty until it runs, which reads as a broken page.
+    if (btn.dataset.page === "test") runDiagnostics();
   });
 });
 
@@ -172,16 +179,14 @@ function applyState(s) {
   }
 
   const pressed = $("pressed-list");
-  pressed.innerHTML = "";
-  (s.buttons || []).forEach((i) => {
-    const chip = document.createElement("span");
-    chip.className = "chip on";
-    chip.textContent = BUTTON_NAMES[i] || i;
-    pressed.appendChild(chip);
-  });
-  if (!s.buttons || s.buttons.length === 0) {
-    pressed.innerHTML = '<span class="chip">nothing</span>';
-  }
+  const held = (s.buttons || []).filter((i) => !isSelector(i));
+  pressed.innerHTML = held.length
+    ? held
+        .map(
+          (i) => `<span class="chip on">${i} ${BUTTON_NAMES[i] || "button"}</span>`
+        )
+        .join("")
+    : '<span class="chip idle">nothing pressed</span>';
 
   for (const led of LEDS) {
     const color = (s.leds && s.leds[led]) || "off";
@@ -260,14 +265,25 @@ function applyInput(f) {
   mini.style.left = 50 + ((f.tx - 7.5) / 15) * 80 + "%";
   mini.style.top = 50 + ((f.ty - 7.5) / 15) * 80 + "%";
 
+  // f.b arrives as a JSON number, so it has to be converted before shifting:
+  // mixing Number and BigInt throws a TypeError, which is why the chips never
+  // filled in. The number shown matches the button grid, so the two agree.
   const chips = $("test-buttons");
-  const pressed = [];
-  for (let i = 0; i < 39; i++) {
-    if ((f.b >> BigInt(i)) & 1n) pressed.push(i);
+  if (chips) {
+    const mask = BigInt(Math.trunc(Number(f.b) || 0));
+    const pressed = [];
+    for (let i = 0; i < 39; i++) {
+      if ((mask >> BigInt(i)) & 1n && !isSelector(i)) pressed.push(i);
+    }
+    chips.innerHTML = pressed.length
+      ? pressed
+          .map(
+            (i) =>
+              `<span class="chip on"><b>${i}</b>${BUTTON_NAMES[i] || "button"}</span>`
+          )
+          .join("")
+      : '<span class="chip idle">nothing pressed</span>';
   }
-  chips.innerHTML = pressed
-    .map((i) => `<span class="chip on">${BUTTON_NAMES[i] || i}</span>`)
-    .join("");
 }
 
 // ------------------------------------------------------------------ overview + display
@@ -511,18 +527,25 @@ $("profile-save").addEventListener("click", async () => {
 
 // ------------------------------------------------------------------ test page
 
-$("run-diagnostics").addEventListener("click", async () => {
+const LEVEL_GLYPH = { ok: "✓", warn: "!", fail: "✕" };
+
+async function runDiagnostics() {
   const result = await call("diagnostics");
   const list = $("diag-list");
-  list.innerHTML = "";
-  (result.checks || []).forEach((c) => {
-    const row = document.createElement("div");
-    row.className = "diag-row";
-    row.innerHTML = `<span class="lvl ${c.level}">${c.level}</span>
-      <span class="name">${c.name}</span><span class="detail">${c.detail}</span>`;
-    list.appendChild(row);
-  });
-});
+  // The row markup has to match the .check grid in styles.css - it previously
+  // used a class that had no rules, so the columns never lined up.
+  list.innerHTML = (result.checks || [])
+    .map(
+      (c) => `<div class="check ${c.level}">
+        <span class="lvl">${LEVEL_GLYPH[c.level] || "·"}</span>
+        <span class="name">${c.name}</span>
+        <span class="detail">${c.detail}</span>
+      </div>`
+    )
+    .join("");
+}
+
+$("run-diagnostics").addEventListener("click", runDiagnostics);
 
 let driftTimer = null;
 

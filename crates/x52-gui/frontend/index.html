@@ -266,25 +266,26 @@
       <div class="card">
         <h2>Live input</h2>
         <div id="test-axis-bars" class="axis-bars compact"></div>
-        <div class="row gap top">
-          <div class="hat" id="hat-pad">
-            <span class="hat-dot" id="hat-dot"></span>
+        <div class="input-visuals">
+          <div class="visual">
+            <div class="label">Hat</div>
+            <div class="hat" id="hat-pad"><span class="hat-dot" id="hat-dot"></span></div>
           </div>
-          <div>
+          <div class="visual">
             <div class="label">Ministick</div>
-            <div class="mini-pad" id="mini-pad"><span id="mini-dot"></span></div>
+            <div class="mini-pad" id="mini-pad"><span class="mini-dot" id="mini-dot"></span></div>
           </div>
-          <div>
-            <div class="label">Buttons</div>
-            <div id="test-buttons" class="chips small"></div>
-          </div>
+        </div>
+        <div class="pressed">
+          <span class="label">Buttons pressed</span>
+          <div id="test-buttons" class="chips"></div>
         </div>
       </div>
 
       <div class="card">
         <h2>Diagnosis</h2>
         <button class="primary" id="run-diagnostics">Run health check</button>
-        <div id="diag-list" class="diag"></div>
+        <div id="diag-list" class="diag-list"></div>
       </div>
     </div>
 

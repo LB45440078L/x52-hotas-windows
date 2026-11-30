@@ -434,6 +434,15 @@ main::-webkit-scrollbar-thumb {
   font-weight: 500;
 }
 
+/* Range labels read "Centre trim 0.00" - the value needs a gap or the two run
+   together. */
+.field b {
+  margin-left: 8px;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 input[type="text"],
 input[type="number"],
 select,
@@ -794,6 +803,14 @@ button:disabled {
   gap: 2px;
 }
 
+.diag-list:empty::before {
+  content: "Not run yet — press Run health check.";
+  color: var(--text-3);
+  font-size: 12.5px;
+  display: block;
+  padding-top: var(--sp-3);
+}
+
 .check {
   display: grid;
   grid-template-columns: 22px 150px 1fr;
@@ -870,10 +887,10 @@ button:disabled {
 
 .mini-pad {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 132px;
+  height: 132px;
   margin: 0 auto;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
@@ -903,6 +920,42 @@ button:disabled {
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
+}
+
+/* ----------------------------------------------------- live input visuals */
+
+.label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 8px;
+}
+
+.input-visuals {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-5);
+  margin: var(--sp-4) 0 var(--sp-5);
+}
+
+.visual {
+  text-align: center;
+}
+
+.chip b {
+  display: inline-block;
+  min-width: 13px;
+  margin-right: 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.chip.idle {
+  color: var(--text-3);
+  border-style: dashed;
 }
 
 /* --------------------------------------------------------------------- misc */
