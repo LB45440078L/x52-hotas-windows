@@ -89,8 +89,10 @@ fn caps() -> i32 {
     println!("X52 Pro report capabilities\n");
     match enumerate(VENDOR_ID, PRODUCT_ID) {
         Ok(list) if list.is_empty() => {
-            println!("no device present");
-            return 1;
+            // Expected once WinUSB is bound: the HID collection disappears with
+            // hidusb. Keep going, because the USB node and the driver binding are
+            // exactly what hardware mode has to report.
+            println!("0 HID collection(s) - expected while WinUSB is bound");
         }
         Ok(list) => {
             println!("{} HID collection(s) found", list.len());

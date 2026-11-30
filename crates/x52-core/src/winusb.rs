@@ -45,6 +45,8 @@ const GENERIC_WRITE: DWORD = 0x4000_0000;
 const FILE_SHARE_READ: DWORD = 0x01;
 const FILE_SHARE_WRITE: DWORD = 0x02;
 const OPEN_EXISTING: DWORD = 3;
+/// WinUSB requires the device handle to be opened for overlapped I/O.
+const FILE_FLAG_OVERLAPPED: DWORD = 0x4000_0000;
 const INVALID_HANDLE_VALUE: HANDLE = -1isize as HANDLE;
 
 #[repr(C)]
@@ -394,7 +396,7 @@ impl WinUsbDevice {
                 FILE_SHARE_READ | FILE_SHARE_WRITE,
                 std::ptr::null_mut(),
                 OPEN_EXISTING,
-                0,
+                FILE_FLAG_OVERLAPPED,
                 std::ptr::null_mut(),
             );
             if file == INVALID_HANDLE_VALUE || file.is_null() {
@@ -442,8 +444,9 @@ impl WinUsbDevice {
                 if WinUsb_QueryPipe(winusb, 0, i, &mut info) == 0 {
                     continue;
                 }
-                // 1 = UsbdPipeTypeInterrupt; bit 7 of PipeId = device-to-host.
-                if info.pipe_type == 1 && info.pipe_id & 0x80 != 0 {
+                // USBD_PIPE_TYPE: Control = 0, Isochronous = 1, Bulk = 2,
+                // Interrupt = 3. Bit 7 of PipeId marks device-to-host.
+                if info.pipe_type == 3 && info.pipe_id & 0x80 != 0 {
                     pipe_in = info.pipe_id;
                     packet_size = info.maximum_packet_size.max(16);
                 }
