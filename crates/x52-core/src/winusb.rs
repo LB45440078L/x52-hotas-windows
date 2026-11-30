@@ -172,6 +172,79 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
+/// Enumerates the device interface paths for a given interface class GUID.
+pub fn enumerate_interfaces(class: &GUID) -> Vec<String> {
+    let mut out = Vec::new();
+    unsafe {
+        let set = SetupDiGetClassDevsW(
+            class,
+            std::ptr::null(),
+            std::ptr::null_mut(),
+            DIGCF_PRESENT | DIGCF_DEVICEINTERFACE,
+        );
+        if set.is_null() || set == INVALID_HANDLE_VALUE {
+            return out;
+        }
+
+        let mut index: DWORD = 0;
+        loop {
+            let mut data = SP_DEVICE_INTERFACE_DATA {
+                cb_size: std::mem::size_of::<SP_DEVICE_INTERFACE_DATA>() as DWORD,
+                interface_class_guid: GUID { data1: 0, data2: 0, data3: 0, data4: [0; 8] },
+                flags: 0,
+                reserved: 0,
+            };
+            if SetupDiEnumDeviceInterfaces(set, std::ptr::null_mut(), class, index, &mut data) == 0 {
+                break;
+            }
+            index += 1;
+
+            let mut required: DWORD = 0;
+            SetupDiGetDeviceInterfaceDetailW(
+                set,
+                &mut data,
+                std::ptr::null_mut(),
+                0,
+                &mut required,
+                std::ptr::null_mut(),
+            );
+            if required == 0 {
+                continue;
+            }
+
+            let mut buffer = vec![0u8; required as usize];
+            // cbSize of SP_DEVICE_INTERFACE_DETAIL_DATA_W is 8 on x64 (DWORD +
+            // padded WCHAR[1]); the Windows samples hard-code the size.
+            let cb: DWORD = if cfg!(target_pointer_width = "64") { 8 } else { 6 };
+            std::ptr::copy_nonoverlapping(
+                &cb as *const DWORD as *const u8,
+                buffer.as_mut_ptr(),
+                std::mem::size_of::<DWORD>(),
+            );
+            if SetupDiGetDeviceInterfaceDetailW(
+                set,
+                &mut data,
+                buffer.as_mut_ptr() as *mut c_void,
+                required,
+                &mut required,
+                std::ptr::null_mut(),
+            ) == 0
+            {
+                continue;
+            }
+
+            let path_ptr = buffer.as_ptr().add(4) as *const u16;
+            let mut len = 0usize;
+            while *path_ptr.add(len) != 0 {
+                len += 1;
+            }
+            out.push(String::from_utf16_lossy(std::slice::from_raw_parts(path_ptr, len)));
+        }
+        SetupDiDestroyDeviceInfoList(set);
+    }
+    out
+}
+
 /// One USB device node whose instance id contains the given VID/PID.
 pub struct UsbDevice {
     pub path: String,

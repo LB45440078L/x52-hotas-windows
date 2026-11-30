@@ -24,6 +24,8 @@ pub mod transport;
 
 #[cfg(windows)]
 pub mod winusb;
+#[cfg(windows)]
+pub mod vjoy;
 
 pub use clock::Clock;
 pub use engine::{Engine, OutputSink};

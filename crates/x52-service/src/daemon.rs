@@ -47,12 +47,112 @@ const CLOCK_US: u64 = 5_000_000;
 const PROFILES_US: u64 = 10_000_000;
 const QUIET_SAVE_US: u64 = 1_200_000;
 
+use x52_core::vjoy::{JoystickPosition, VJoy};
+
 /// Forwards engine events to the session agent. The service never injects
 /// input: Session 0 has no interactive desktop.
 struct ChannelSink {
     tx: Sender<ActionEvent>,
     /// Re-emit pad events (only when a virtual pad owns the device).
     forward_pad: bool,
+    /// Virtual joystick, opened on first use. Stays `None` until something
+    /// actually needs it, so the plain HIDAPI path never depends on vJoy.
+    pad: Option<PadMirror>,
+}
+
+/// Keeps the virtual pad in step with the stick.
+struct PadMirror {
+    dev: VJoy,
+    pos: JoystickPosition,
+}
+
+impl PadMirror {
+    fn new() -> Result<Self, String> {
+        let dev = VJoy::open(1)?;
+        let mut pos = JoystickPosition::default();
+        pos.b_device = 1;
+        Ok(Self { dev, pos })
+    }
+
+    /// vJoy's axis range is 0..32767. The stick's X, Y and twist are 10 bit; the
+    /// throttle, rotaries and slider are 8 bit.
+    fn scale(index: usize, value: i32) -> i32 {
+        let max = if index < 3 { 1023 } else { 255 };
+        (value.clamp(0, max) * 32767 / max).clamp(0, 32767)
+    }
+
+    fn axis(&mut self, index: usize, value: i32) {
+        let scaled = Self::scale(index, value);
+        // Mapped onto the axes this vJoy device actually enables. Verified by
+        // read-back: X, Y, Z, Rx, Ry, Rz, Slider and Dial store; Wheel, Throttle,
+        // Rudder, Aileron and the V* axes are disabled and read back as zero.
+        match index {
+            0 => self.pos.w_axis_x = scaled,
+            1 => self.pos.w_axis_y = scaled,
+            2 => self.pos.w_axis_z_rot = scaled, // twist
+            3 => self.pos.w_axis_z = scaled,     // throttle
+            4 => self.pos.w_axis_x_rot = scaled,
+            5 => self.pos.w_axis_y_rot = scaled,
+            6 => self.pos.w_slider = scaled,
+            _ => {}
+        }
+        self.flush();
+    }
+
+    fn button(&mut self, index: usize, pressed: bool) {
+        if pressed {
+            self.pos.set_button(index);
+        } else {
+            self.pos.clear_button(index);
+        }
+        self.flush();
+    }
+
+    fn hat(&mut self, direction: i32) {
+        // vJoy encodes a hat as 0 = centred, 1..8 clockwise from north, which is
+        // exactly the engine's convention, so no translation is needed.
+        self.pos.b_hats = direction.clamp(0, 8) as u32;
+        self.flush();
+    }
+
+    fn thumb(&mut self, x: i32, _y: i32) {
+        let x = x.clamp(0, 15);
+        // The ministick goes to Dial: it is the eighth enabled axis. Its Y half
+        // has no free axis on the default device (Wheel is disabled), so it stays
+        // in the panel only until the device is reconfigured in vJoyConf.
+        self.pos.w_dial = x * 32767 / 15;
+        self.flush();
+    }
+
+    fn flush(&mut self) {
+        if let Err(e) = self.dev.update(&self.pos) {
+            log::warn!("vJoy update failed: {e}");
+        }
+    }
+}
+
+impl ChannelSink {
+    fn pad(&mut self) -> Option<&mut PadMirror> {
+        if !self.forward_pad {
+            return None;
+        }
+        if self.pad.is_none() {
+            match PadMirror::new() {
+                Ok(pad) => {
+                    log::info!("virtual pad open: {}", pad.dev.path);
+                    self.pad = Some(pad);
+                }
+                Err(e) => {
+                    // Fall back to not mirroring rather than spamming a failure
+                    // for every axis the stick moves.
+                    log::warn!("virtual joystick unavailable: {e}");
+                    self.forward_pad = false;
+                    return None;
+                }
+            }
+        }
+        self.pad.as_mut()
+    }
 }
 
 impl OutputSink for ChannelSink {
@@ -66,21 +166,33 @@ impl OutputSink for ChannelSink {
         let _ = self.tx.send(ActionEvent::Wheel { delta });
     }
     fn axis(&mut self, index: usize, value: i32) {
+        if let Some(pad) = self.pad() {
+            pad.axis(index, value);
+        }
         if self.forward_pad {
             let _ = self.tx.send(ActionEvent::Axis { index: index as u8, value });
         }
     }
     fn button(&mut self, index: usize, pressed: bool) {
+        if let Some(pad) = self.pad() {
+            pad.button(index, pressed);
+        }
         if self.forward_pad {
             let _ = self.tx.send(ActionEvent::PadButton { index: index as u8, pressed });
         }
     }
     fn hat(&mut self, direction: i32) {
+        if let Some(pad) = self.pad() {
+            pad.hat(direction);
+        }
         if self.forward_pad {
             let _ = self.tx.send(ActionEvent::Hat { direction: direction as i8 });
         }
     }
     fn thumb(&mut self, x: i32, y: i32) {
+        if let Some(pad) = self.pad() {
+            pad.thumb(x, y);
+        }
         if self.forward_pad {
             let _ = self.tx.send(ActionEvent::Thumb { x: x as i8, y: y as i8 });
         }
@@ -169,6 +281,7 @@ impl Daemon {
         let mut engine = Engine::new(Some(Box::new(ChannelSink {
             tx: action_tx.clone(),
             forward_pad: settings.virtual_joystick,
+            pad: None,
         })));
 
         // Restore the last session: settings say which profile and mode were
@@ -917,6 +1030,7 @@ impl Daemon {
             self.engine.set_sink(Some(Box::new(ChannelSink {
                 tx: self.action_tx.clone(),
                 forward_pad: self.settings.virtual_joystick,
+                pad: None,
             })));
         }
         if let Err(e) = self.settings.save() {
