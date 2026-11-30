@@ -529,20 +529,34 @@ $("profile-save").addEventListener("click", async () => {
 
 const LEVEL_GLYPH = { ok: "✓", warn: "!", fail: "✕" };
 
-async function runDiagnostics() {
-  const result = await call("diagnostics");
+async function runDiagnostics(attempt = 0) {
   const list = $("diag-list");
-  // The row markup has to match the .check grid in styles.css - it previously
-  // used a class that had no rules, so the columns never lined up.
-  list.innerHTML = (result.checks || [])
-    .map(
-      (c) => `<div class="check ${c.level}">
+  try {
+    const result = await call("diagnostics");
+    // The row markup has to match the .check grid in styles.css - it previously
+    // used a class that had no rules, so the columns never lined up.
+    list.innerHTML = (result.checks || [])
+      .map(
+        (c) => `<div class="check ${c.level}">
         <span class="lvl">${LEVEL_GLYPH[c.level] || "·"}</span>
         <span class="name">${c.name}</span>
         <span class="detail">${c.detail}</span>
       </div>`
-    )
-    .join("");
+      )
+      .join("");
+  } catch (e) {
+    // Called on page open, which can land before the pipe client is ready. Retry
+    // twice, then show the failure instead of leaving the card silently empty.
+    if (attempt < 2) {
+      setTimeout(() => runDiagnostics(attempt + 1), 700);
+      return;
+    }
+    list.innerHTML = `<div class="check fail">
+      <span class="lvl">✕</span>
+      <span class="name">Health check</span>
+      <span class="detail">${e}</span>
+    </div>`;
+  }
 }
 
 $("run-diagnostics").addEventListener("click", runDiagnostics);
