@@ -1,6 +1,6 @@
 # Installing on Windows 11
 
-The installer is a single `.exe`. It sets up three things and needs no manual
+The installer is a single `.exe`. It sets up four things and needs no manual
 driver work:
 
 1. **The control panel** — a normal desktop app, with a Start menu entry and an
@@ -8,8 +8,15 @@ driver work:
 2. **The service** — a Windows service that starts automatically at boot and owns
    the hardware, so the MFD, LEDs and button remapping keep working with the
    panel closed.
-3. **The WinUSB binding** — the driver swap that makes the MFD and LEDs reachable
+3. **vJoy** — the virtual joystick that replaces the device in DirectInput once
+   WinUSB is bound. Bundled unmodified under the MIT licence; see
+   [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+4. **The WinUSB binding** — the driver swap that makes the MFD and LEDs reachable
    at all. This used to require Zadig; it is now part of the install.
+
+vJoy is installed **before** the binding. If it fails to install, the binding is
+skipped and the joystick stays on the stock driver: games keep seeing it, the MFD
+stays dark, and the installer says so rather than leaving a silent half-state.
 
 ## Why a driver swap is needed
 

@@ -41,12 +41,13 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../../target/release/x52-service.exe": "x52-service.exe",
-      "../../installer/driver/x52pro-winusb.inf": "driver/x52pro-winusb.inf",
-      "../../installer/driver/x52pro-winusb.cat": "driver/x52pro-winusb.cat",
-      "../../installer/driver/x52pro.cer": "driver/x52pro.cer",
-      "../../installer/install-driver.ps1": "driver/install-driver.ps1"
-    },
+          "../../target/release/x52-service.exe": "x52-service.exe",
+          "../../installer/driver/x52pro-winusb.inf": "driver/x52pro-winusb.inf",
+          "../../installer/driver/x52pro-winusb.cat": "driver/x52pro-winusb.cat",
+          "../../installer/driver/x52pro.cer": "driver/x52pro.cer",
+          "../../installer/install-driver.ps1": "driver/install-driver.ps1",
+          "../../installer/vendor/vjoy-2.2.2.0-setup.exe": "vendor/vjoy-2.2.2.0-setup.exe"
+        },
     "windows": {
       "nsis": {
         "installMode": "perMachine",

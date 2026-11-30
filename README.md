@@ -50,11 +50,19 @@ comparison.
 ## Install
 
 Download `X52 Pro Control_x.y.z_x64-setup.exe` from
-[Releases](../../releases) and run it. It installs three things in one step:
+[Releases](../../releases) and run it. It installs four things in one step:
 
 1. the control panel, with desktop and Start menu shortcuts;
 2. a Windows service that starts at boot and owns the hardware;
-3. the WinUSB binding — **no driver installation, no Zadig, nothing manual**.
+3. **vJoy**, the virtual joystick that keeps games seeing a controller once
+   WinUSB takes the device out of DirectInput (bundled unmodified, MIT — see
+   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md));
+4. the WinUSB binding — **no driver installation, no Zadig, nothing manual**.
+
+vJoy is installed first on purpose. If it cannot be installed the WinUSB binding
+is skipped, leaving the joystick working in games with the MFD dark — a lit
+display is not worth losing the stick for. An existing vJoy installation is never
+overwritten, and uninstalling leaves it in place.
 
 Uninstalling removes the service and returns the joystick to the stock HID
 driver, so games see it again exactly as before.

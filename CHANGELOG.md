@@ -22,7 +22,9 @@ not, and the joystick keeps working in games.
   shift layer, replayed with `SendInput` from the panel's session.
 - **Windows service** — owns the hardware in Session 0 and starts at boot.
 - **Virtual pad** — publishes a 128-button, 8-axis, 4-hat vJoy device so games
-  keep a controller once WinUSB takes the device out of DirectInput.
+  keep a controller once WinUSB takes the device out of DirectInput. vJoy 2.2.2.0
+  is bundled unmodified (MIT, © 2017 Shaul Eizikovich) and installed automatically;
+  see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - **Unattended driver install** — the WinUSB binding is part of the installer,
   with a signed driver package and a working rollback on uninstall.
 - **Control panel** — Tauri app with a circular stick preview, 50 Hz axis bars,
